@@ -7,13 +7,24 @@
   "Sueños",
   "Venazos",
   "Escritos",
-  "Poesía"
+  "Poesía",
+  "Citas"
  ],
  "about": [
-  "Mic drop",
-  "Publico cuando tengo algo que decir, sin calendario fijo."
+  "Salta al vacío",
+  "sin calendario fijo."
  ],
  "posts": [
+  {
+   "id": "sobre-las-nubes",
+   "title": "Sobre las nubes",
+   "cat": "Venazos",
+   "date": "2026-11-29",
+   "excerpt": "El aire se acaba",
+   "body": [
+    "A mil metros sobre la tierra eres capaz de dormirte. Que envidia, irónicamente mi mente vuela más alto, imaginado que el vez de dormir mirando a un extranjero te apoyabas en mi hombro. Apoya tu precioso pelo en mi hombro porfavor te lo pido. Un segundo dame uno más para poder rodear mi cuerpo con tus brazos y poder decirte que lo que has soñado puede ser real con la persona que tienes debajo y no la que está arriba y no te mira, que mientras dormías, se moría por abrazarte y aunque solo sea eso un deseo... Los deseos que toman los besos como base son los más fuertes. Porque en un mundo lleno de extremos yo busco la virtud, en un mundo de gente despierta yo solo sueño con poder verte dormir un minuto más. Sueño con compartir tu sueño y verte lograr los tuyos, por muy locos que sean ser los base te tus noches sería para mí un sueño.  A esta altura,  la presión tapona mis oídos, me presionan... las cuerdas vocales se tensan, intentan soltar sonidos y cuando menos lo esperas se cortan los labios, si antes había pocas posibilidades ahora se han roto."
+   ]
+  },
   {
    "id": "la-playa",
    "title": "La playa",
@@ -57,16 +68,6 @@
     "La comida, tras reunirnos con otros tres amigos me hace un housetour. Hacia siglos que no pasaba por allí y ella había conseguido independizarse de sus hermanas. Las paredes, moradas, revindican su dulzura y las fotos de sus amigas hacen lo propio con su generosidad.  Pruebo la cama y me imagino mientras la protejo del monstruo de debajo de la cama. Empieza a cocer el agua mientras la indignación altera su figura, su lado luchador me enamora una y otra vez, hablando de la vivienda. Este tema hace que se pase la pasta pero ella esta convencida de sus creencias nada y afirma que para su abuela la comida es adecuada. Empezamos a comer, acto seguido la política altera la mesa bien puesta pero no dura mucho. Su hermana llama desde el culo del mundo, la anoche anterior cocinaron galletas sospechosas y nos enseña sus 30m2 de habitación donde dormiremos los dos en un mes y medio. Durante la siesta ponemos una película que nadie ve, se queda dormida sentada en las piernas de su amiga y su fino cuello no es capaz de soportar el peso de sus ojos dando cabezadas al aire como una niña dormida en el viaje al pueblo, me quedo mirando su ternura hasta que el resto de invitados se da cuenta de sus estado y a golpe de flash la despiertan por por poco tiempo de su letargo. Poco tiempo pasa hasta que una amiga se va cediendo su lugar a nuestra bella durmiente. Yo me resbalo al suelo y por reflejo me vuelvo la victima del flash de sus amigos. Dormido llego a su corazón y me mudo a su habitación durmiendo a su lado arropado por un sentimiento que quien lo ha vivido lo llama ser amado y solo lo hacen con el ser querido.",
     "La guitarra que hace años levanto mi curiosidad me da para hacerme el sabido de esta y tras un pequeño concierto de violín empieza a tocar el piano. Esa canción, sus dedos en perfecta coordinación se deslizan por el piano mientras yo me quedo embobado viendo como el viento que sale por su garganta van desde sus labios a mi corazón.  Con la primera nota nos engancho a todos a sus movimientos pendular, la segunda invocó lagrimas que conseguí reprimir. Notaba como si una multitud enfurecida aporreara mis ojos. La primera palabra de la canción removió mi conciencia volvían las preguntas ¿ Y si es una cumbre que no se tiene que alcanzar? ¿ Y si no debe ser conquistada?. Cuando termino de tocar la canción puse los pies en la tierra y con cierta envidia empece a aplaudir, había conseguido lo que yo no conseguí delante de Santa Catalina, volverme adicto a ella.",
     "Cuando me quise dar cuenta, el cielo ardía y con el mi cabeza. Otra vez las preguntas... ¿Quiero estar con ella? ¿ Se joderá algo si no sale bien? En un mes nos vamos juntos de viaje, ¿Se lo digo antes o no se lo digo nunca? Entonces el móvil sonó y era ella diciendo que se había enfadado con otra amiga. Me pudo el cielo doblando mis rodillas hasta el suelo y como un soldado una gota de agua calló sobre la pantalla.  Una lágrima que representaba la necesidad de que fuera ella la que me protegiera a mi del monstruo de debajo de la cama. Una vez más tuve miedo, acojonado de poder llegar a rozar sus labios."
-   ]
-  },
-  {
-   "id": "sobre-las-nubes",
-   "title": "Sobre las nubes",
-   "cat": "Venazos",
-   "date": "2026-11-29",
-   "excerpt": "El aire se acaba",
-   "body": [
-    "A mil metros sobre la tierra eres capaz de dormirte. Que envidia, irónicamente mi mente vuela más alto, imaginado que el vez de dormir mirando a un extranjero te apoyabas en mi hombro. Apoya tu precioso pelo en mi hombro porfavor te lo pido. Un segundo dame uno más para poder rodear mi cuerpo con tus brazos y poder decirte que lo que has soñado puede ser real con la persona que tienes debajo y no la que está arriba y no te mira, que mientras dormías, se moría por abrazarte y aunque solo sea eso un deseo... Los deseos que toman los besos como base son los más fuertes. Porque en un mundo lleno de extremos yo busco la virtud, en un mundo de gente despierta yo solo sueño con poder verte dormir un minuto más. Sueño con compartir tu sueño y verte lograr los tuyos, por muy locos que sean ser los base te tus noches sería para mí un sueño.  A esta altura,  la presión tapona mis oídos, me presionan... las cuerdas vocales se tensan, intentan soltar sonidos y cuando menos lo esperas se cortan los labios, si antes había pocas posibilidades ahora se han roto."
    ]
   }
  ]
