@@ -6,6 +6,8 @@
     return;
   }
   try { var t = localStorage.getItem('theme'); if (t) r.dataset.theme = t; } catch (e) {}
+  /* La portada es siempre de noche: sin botón de tema. app.js lo mantiene al cambiar de página. */
+  if (r.dataset.sky === 'full' && (location.hash === '' || location.hash === '#/')) { r.dataset.home = ''; r.dataset.theme = 'dark'; }
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.getElementById('theme');
     if (!b) return;

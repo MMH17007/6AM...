@@ -379,6 +379,12 @@ function render() {
   view.innerHTML = v; applyBrand();
   document.body.classList.toggle('docs', !!ED);
   root.dataset.sky = sky;
+  if (sky === 'full') { root.dataset.home = ''; root.dataset.theme = 'dark'; }
+  else if ('home' in root.dataset) {
+    delete root.dataset.home;
+    let t = null; try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t) root.dataset.theme = t; else delete root.dataset.theme;
+  }
   document.querySelectorAll('[data-nav]').forEach(a => a.removeAttribute('aria-current'));
   const k = h === '#/sobre' ? 'about' : sky === 'full' ? 'home' : '';
   if (k) document.querySelector(`[data-nav="${k}"]`).setAttribute('aria-current', 'page');
