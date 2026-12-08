@@ -8,8 +8,13 @@ const OUT = '_site';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 const mins = p => Math.max(1, Math.round(p.body.join(' ').split(/\s+/).length / 200)) + ' min de lectura';
+const rich = t => /^\s*(\*\s*){3}$/.test(t) ? '<p class="sep" aria-hidden="true">* * *</p>'
+  : '<p>' + esc(t).replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\n]+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>') + '</p>';
+const plain = t => t.replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">`;
 const desc = p => {
-  const t = (p.excerpt && p.excerpt.trim()) || p.body.join(' ');
+  const t = plain((p.excerpt && p.excerpt.trim()) || p.body.join(' '));
   return t.length > 160 ? t.slice(0, 157).replace(/\s+\S*$/, '') + '…' : t;
 };
 const okId = id => /^[a-z0-9][a-z0-9-]*$/i.test(id);
@@ -40,7 +45,7 @@ const home = index.replace('<main id="view" class="wrap"></main>', `<main id="vi
 if (home === index) throw new Error('No encuentro <main id="view" class="wrap"></main> en index.html');
 writeFileSync(`${OUT}/index.html`, home);
 
-for (const f of ['posts.json', 'favicon.svg', 'apple-touch-icon.png', 'og.png', ...readdirSync('.').filter(f => /^google[\w]+\.html$/.test(f))])
+for (const f of ['posts.json', 'app.js', 'sky.js', 'theme.js', 'favicon.svg', 'apple-touch-icon.png', 'og.png',...readdirSync('.').filter(f => /^google[\w]+\.html$/.test(f))])
   if (existsSync(f)) copyFileSync(f, `${OUT}/${f}`);
 
 // 2) Una página por texto, legible sin JavaScript y con vista previa al compartir.
@@ -50,10 +55,12 @@ posts.forEach((p, i) => {
   const d = desc(p);
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, datePublished: p.date, inLanguage: 'es', url, image: SITE + 'og.png', description: d, isPartOf: { '@type': 'Blog', name: brand, url: SITE } }).replace(/</g, '\\u003c');
   const html = `<!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sky="stars">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${CSP}
+<script src="../../theme.js"></script>
 <title>${esc(p.title)} · ${esc(brand)}</title>
 <meta name="description" content="${esc(d)}">
 <link rel="canonical" href="${esc(url)}">
@@ -76,7 +83,6 @@ posts.forEach((p, i) => {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fonts}
-<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <script type="application/ld+json">${ld}</script>
 <style>${css}</style>
 </head>
@@ -96,14 +102,12 @@ ${fonts}
 <a class="back" href="../../">Volver a todos los textos</a>
 <div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div>
 <h1>${esc(p.title)}</h1>
-<div class="body">${p.body.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+<div class="body">${p.body.map(rich).join('')}</div>
 ${posts.length > 1 ? `<div class="next"><small>Siguiente texto</small><a href="../${n.id}/">${esc(n.title)}</a></div>` : ''}
 </article>
 </main>
 <footer><div class="wrap"><span>© ${new Date().getFullYear()} ${esc(brand)}. Todos los textos son propios.</span><span><a class="lnk" href="../../">Inicio</a> &nbsp; <a class="lnk" href="../../feed.xml">RSS</a></span></div></footer>
-<script>
-document.getElementById('theme').onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch(e){}};
-</script>
+<script src="../../sky.js"></script>
 </body>
 </html>
 `;
@@ -127,7 +131,7 @@ ${posts.slice(0, 30).map(p => `<item>
 <guid isPermaLink="true">${SITE}p/${p.id}/</guid>
 <pubDate>${rfc(p.date)}</pubDate>
 <category>${esc(p.cat)}</category>
-<description>${esc(p.body.map(t => `<p>${esc(t)}</p>`).join(''))}</description>
+<description>${esc(p.body.map(rich).join(''))}</description>
 </item>`).join('\n')}
 </channel>
 </rss>

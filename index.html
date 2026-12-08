@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sky="full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="theme.js"></script>
 <title>6AM… · Sueños, venazos, poesía y citas</title>
 <meta name="description" content="6AM… es un cuaderno de escritos propios: sueños, venazos, poesía, citas y textos breves. Antes de que amanezca. Sin prisa y sin ruido.">
 <link rel="canonical" href="https://mmh17007.github.io/6AM.../">
@@ -26,14 +29,15 @@
 <style>
 :root{
   --bg:#F3EEE5;--ink:#14171B;--muted:#5C6169;--line:#DDD5C7;--accent:#4E6B58;--brass:#B4532F;--sun:#E9906B;--curtain:#0E1013;--curtain-ink:#EEE7DB;
+  --gd-bg:#F9FBFD;--gd-bar:#EDF2FA;--gd-page:#FFFFFF;--gd-ink:#1F1F1F;--gd-muted:#444746;--gd-line:#DADCE0;--gd-hover:rgba(68,71,70,.08);--gd-focus:#0B57D0;--gd-btn:#C2E7FF;--gd-btn-ink:#001D35;
   --serif:'Newsreader',Georgia,'Times New Roman',serif;--sans:'Figtree','Helvetica Neue',Arial,sans-serif;
   --ease:cubic-bezier(.76,0,.24,1);--soft:cubic-bezier(.22,1,.36,1);
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#0E1013;--ink:#EEE7DB;--muted:#9EA3AB;--line:#262A31;--accent:#A3BBA9;--brass:#E9906B;--curtain:#171A1F;--curtain-ink:#EEE7DB}
+  :root:not([data-theme="light"]){--bg:#0E1013;--ink:#EEE7DB;--muted:#9EA3AB;--line:#262A31;--accent:#A3BBA9;--brass:#E9906B;--curtain:#171A1F;--curtain-ink:#EEE7DB;--gd-bg:#131314;--gd-bar:#282A2C;--gd-page:#1E1F20;--gd-ink:#E3E3E3;--gd-muted:#C4C7C5;--gd-line:#3C4043;--gd-hover:rgba(227,227,227,.08);--gd-focus:#A8C7FA;--gd-btn:#004A77;--gd-btn-ink:#C2E7FF}
 }
-:root[data-theme="dark"]{--bg:#0E1013;--ink:#EEE7DB;--muted:#9EA3AB;--line:#262A31;--accent:#A3BBA9;--brass:#E9906B;--curtain:#171A1F;--curtain-ink:#EEE7DB}
+:root[data-theme="dark"]{--bg:#0E1013;--ink:#EEE7DB;--muted:#9EA3AB;--line:#262A31;--accent:#A3BBA9;--brass:#E9906B;--curtain:#171A1F;--curtain-ink:#EEE7DB;--gd-bg:#131314;--gd-bar:#282A2C;--gd-page:#1E1F20;--gd-ink:#E3E3E3;--gd-muted:#C4C7C5;--gd-line:#3C4043;--gd-hover:rgba(227,227,227,.08);--gd-focus:#A8C7FA;--gd-btn:#004A77;--gd-btn-ink:#C2E7FF}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;transition:background .5s,color .5s;overflow-x:hidden}
@@ -144,6 +148,82 @@ legend{font-weight:500;font-size:.92rem;padding:0 .4rem}
 .curtain.cover span{opacity:1;transition-delay:.3s}
 .curtain.cover .sun{transform:none}
 .share{margin-left:1.2rem}
+
+/* cielo */
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.body .sep{text-align:center;letter-spacing:.8em;color:var(--muted);margin:2.4rem 0}
+
+/* acceso y escritorio */
+.pw{position:relative;display:block}
+.pw input{padding-right:3.2rem!important}
+.eye{position:absolute;right:.3rem;bottom:.3rem;width:2.4rem;height:2.4rem;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.eye:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.eye svg{width:1.25rem;height:1.25rem;fill:currentColor}
+.form h2.sub{font-family:var(--serif);font-weight:400;font-size:1.7rem;margin:2.4rem 0 .6rem}
+.drafts{list-style:none;margin:0;padding:0}
+.drafts li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.drafts a{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.drafts a b{font-family:var(--serif);font-weight:400;font-size:1.35rem;line-height:1.2}
+.drafts a:hover b{color:var(--accent)}
+.drafts a span{color:var(--muted);font-size:.9rem}
+
+/* editor con aspecto de documento */
+body.docs{background:var(--gd-bg)}
+body.docs header,body.docs footer{display:none}
+body.docs #view{width:100%;max-width:none;margin:0}
+.gd{--z:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--gd-bg);color:var(--gd-ink);font-family:var(--sans);line-height:1.4}
+.gd-chrome{position:sticky;top:0;z-index:5;background:var(--gd-bg);padding-top:env(safe-area-inset-top,0px)}
+.gd-top{display:flex;align-items:center;gap:.65rem;padding:.55rem 1rem .15rem .75rem}
+.gd-logo{width:40px;height:40px;flex:none;border-radius:10px;overflow:hidden;display:block}
+.gd-logo svg{width:100%;height:100%;display:block}
+.gd-head{flex:1;min-width:0}
+.gd-row{display:flex;align-items:center;gap:.6rem;min-width:0}
+.gd-title{font:400 1.12rem/1.4 var(--sans);color:var(--gd-ink);background:transparent;border:1px solid transparent;border-radius:4px;padding:.05rem .4rem;width:min(26rem,100%);min-width:5rem;text-overflow:ellipsis}
+.gd-title::placeholder{color:var(--gd-muted)}
+.gd-title:hover{border-color:var(--gd-line)}
+.gd-title:focus{outline:none;border-color:var(--gd-focus)}
+.gd-chip{font-size:.72rem;font-weight:600;padding:.15rem .6rem;border-radius:1rem;background:var(--gd-bar);color:var(--gd-muted);white-space:nowrap}
+.gd-status{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gd-muted);white-space:nowrap;min-width:0}
+.gd-status span{overflow:hidden;text-overflow:ellipsis}
+.gd-status svg{width:1.05rem;height:1.05rem;fill:currentColor;flex:none}
+.gd-menu{display:flex;gap:.1rem;margin-top:.05rem}
+.gd-menu button{font-size:.88rem;padding:.12rem .45rem;border-radius:4px;color:var(--gd-ink)}
+.gd-menu button:hover,.gd-menu button[aria-expanded="true"]{background:var(--gd-hover)}
+.gd-right{display:flex;align-items:center;gap:.7rem}
+.gd-share{display:inline-flex;align-items:center;gap:.45rem;height:2.5rem;padding:0 1.2rem 0 .95rem;border-radius:1.25rem;background:var(--gd-btn);color:var(--gd-btn-ink);font-weight:600;font-size:.9rem;white-space:nowrap}
+.gd-share:hover{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.gd-share svg{width:1.1rem;height:1.1rem;fill:currentColor}
+.gd-share:disabled{opacity:.6;pointer-events:none}
+.gd-avatar{width:2.3rem;height:2.3rem;border-radius:50%;background:var(--sun);color:#0E1013;font:500 1.05rem var(--serif)}
+.gd-tools{display:flex;align-items:center;gap:.15rem;margin:.35rem .75rem .5rem;padding:.25rem .6rem;border-radius:1.6rem;background:var(--gd-bar);overflow-x:auto;scrollbar-width:none}
+.gd-ib{width:2rem;height:2rem;flex:none;display:grid;place-items:center;border-radius:4px;color:var(--gd-muted)}
+.gd-ib:hover{background:var(--gd-hover);color:var(--gd-ink)}
+.gd-ib svg{width:1.2rem;height:1.2rem;fill:currentColor}
+.gd-sep{width:1px;height:1.25rem;background:var(--gd-line);margin:0 .45rem;flex:none}
+.gd-tools select,.gd-tools input{font:500 .85rem var(--sans);color:var(--gd-ink);background:transparent;border:0;border-radius:4px;padding:.3rem .35rem;height:2rem;cursor:pointer;color-scheme:light dark}
+.gd-tools select:hover,.gd-tools input:hover{background:var(--gd-hover)}
+.gd-tools option{color:#1F1F1F;background:#fff}
+.gd-canvas{flex:1;padding:1.1rem 1rem 5rem;border-top:1px solid var(--gd-line)}
+.gd-page{width:min(100%,calc(816px*var(--z)));margin:0 auto;background:var(--gd-page);box-shadow:0 1px 3px rgba(60,64,67,.15),0 4px 8px 3px rgba(60,64,67,.08);padding:calc(72px*var(--z)) calc(84px*var(--z));min-height:calc(1056px*var(--z))}
+.gd-excerpt{display:block;width:100%;border:0;background:transparent;font:italic 300 calc(1.1rem*var(--z))/1.5 var(--serif);color:var(--gd-muted);padding:0 0 calc(16px*var(--z));margin-bottom:calc(22px*var(--z));border-bottom:1px dashed var(--gd-line)}
+.gd-excerpt::placeholder,.gd-page textarea::placeholder{color:var(--gd-muted);opacity:.75}
+.gd-excerpt:focus,.gd-page textarea:focus{outline:none}
+.gd-page textarea{display:block;width:100%;min-height:calc(640px*var(--z));resize:none;border:0;background:transparent;color:var(--gd-ink);font:400 calc(1.2rem*var(--z))/1.75 var(--serif);overflow:hidden;padding:0;font-variation-settings:'opsz' 14}
+.gd-foot{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:1rem;padding:.45rem 1rem calc(.45rem + env(safe-area-inset-bottom,0px));font-size:.78rem;color:var(--gd-muted);background:var(--gd-bg);border-top:1px solid var(--gd-line)}
+.gd-dd{position:fixed;z-index:70;min-width:15rem;background:var(--gd-page);color:var(--gd-ink);border-radius:6px;box-shadow:0 2px 6px 2px rgba(60,64,67,.15),0 1px 2px rgba(60,64,67,.3);padding:.4rem 0}
+.gd-dd button{display:flex;justify-content:space-between;gap:2rem;width:100%;text-align:left;padding:.45rem 1rem;font-size:.88rem;color:var(--gd-ink)}
+.gd-dd button:hover,.gd-dd button:focus-visible{background:var(--gd-hover);outline:none}
+.gd-dd button.danger{color:#D93025}
+.gd-dd kbd{font:inherit;color:var(--gd-muted)}
+.gd-dd hr{border:0;border-top:1px solid var(--gd-line);margin:.35rem 0}
+@media (max-width:760px){
+  .gd-top{padding:.5rem .6rem .1rem}
+  .gd-menu{overflow-x:auto;scrollbar-width:none}
+  .gd-status span,.gd-share span,.gd-chip,.gd-foot span:last-child{display:none}
+  .gd-share{padding:0 .8rem}
+  .gd-canvas{padding:.6rem .5rem 4rem}
+  .gd-page{padding:26px 20px;min-height:70vh}
+}
 .curtain.leave{transform:translateY(-100%);transition:transform .75s var(--ease)}
 
 @media (max-width:760px){
@@ -176,221 +256,9 @@ legend{font-weight:500;font-size:.92rem;padding:0 .4rem}
 </header>
 <div class="toast" id="toast" role="status"></div>
 <main id="view" class="wrap"></main>
-<footer><div class="wrap"><span>© <span id="yr"></span> <span id="bn">6AM…</span>. Todos los textos son propios.</span><span><a class="lnk" href="#/">Inicio</a> &nbsp; <a class="lnk" href="feed.xml">RSS</a> &nbsp; <a class="lnk" href="#/admin">Acceso autor</a></span></div></footer>
+<footer><div class="wrap"><span>© <span id="yr"></span> <span id="bn">6AM…</span>. Todos los textos son propios.</span><span><a class="lnk" href="#/">Inicio</a> &nbsp; <a class="lnk" href="feed.xml">RSS</a></span></div></footer>
 
-<script>
-/* Textos de ejemplo. Con el modo autor activado, todo se edita desde la propia web. */
-const DEFAULT_POSTS=[
- {id:"escribir-para-entender",cat:"Pensamientos",date:"2026-10-09",title:"Escribo para saber qué pienso",
-  excerpt:"A veces una idea solo existe de verdad cuando intento ponerla en una frase.",
-  body:["Hay ideas que parecen completas mientras viven en la cabeza. Al intentar escribirlas se descubre que tenían huecos, saltos y palabras prestadas que no significaban nada.","Por eso escribo. No para explicar lo que ya sé, sino para averiguar lo que todavía no sé que pienso. La página es un espejo bastante honesto.","Este cuaderno es eso: un lugar donde dejar el pensamiento a medias y volver más tarde a terminarlo."]},
- {id:"el-valor-de-aburrirse",cat:"Artículos",date:"2026-10-02",title:"El valor de aburrirse un rato",
-  excerpt:"Las mejores ideas rara vez llegan con el móvil en la mano.",
-  body:["Hemos eliminado casi todos los huecos vacíos del día. Cola del súper, trayecto en autobús, cinco minutos antes de dormir: todo se llena con pantallas.","Esos huecos eran el sitio donde la mente se ordenaba sola. Sin ellos, pensamos más rápido pero más superficialmente.","Propongo un experimento pequeño: una vez al día, esperar sin hacer nada. Anotar después qué aparece. Suele ser sorprendente."]},
- {id:"carta-al-yo-de-hace-cinco-anos",cat:"Escritos",date:"2026-09-24",title:"Carta al yo de hace cinco años",
-  excerpt:"Lo que le diría a quien creía que todo se decidía antes de los veinte.",
-  body:["No tienes que saberlo todo todavía. La gente que aparenta seguridad suele estar improvisando igual que tú, solo que con mejor postura.","Cuida a los pocos amigos que te llaman sin motivo. Y empieza antes eso que te da vergüenza empezar: dentro de cinco años lo agradecerás.","Una cosa más: lo que hoy te parece un desvío acabará siendo el camino."]},
- {id:"por-que-dejar-de-comparar",cat:"Pensamientos",date:"2026-09-15",title:"Compararse es medir con la regla equivocada",
-  excerpt:"Siempre comparamos nuestro proceso con el resultado de otros.",
-  body:["Vemos de los demás el escaparate: el logro, la foto, el anuncio. De nosotros mismos conocemos el trastero entero.","La comparación es injusta por diseño, porque enfrenta un borrador contra una versión publicada.","Mejor medir contra uno mismo hace un año. Es la única regla que tiene en cuenta de dónde partías."]},
- {id:"como-leer-menos-y-mejor",cat:"Artículos",date:"2026-09-03",title:"Cómo leer menos y entender más",
-  excerpt:"Tres hábitos sencillos para que lo leído se quede.",
-  body:["Leer más libros no siempre significa saber más. Lo que cuenta es cuánto de lo leído cambia lo que haces o lo que piensas.","Primero: subraya poco y escribe con tus palabras un resumen de dos líneas al terminar cada capítulo. Segundo: explícaselo a alguien. Tercero: vuelve a las páginas importantes una semana después.","Con estos tres gestos, un libro al mes rinde más que uno a la semana sin pausa."]}
-];
-const $=s=>document.querySelector(s),view=$('#view'),curtain=$('#curtain'),bar=$('#progress'),toastEl=$('#toast');
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
-const mins=p=>Math.max(1,Math.round(p.body.join(' ').split(/\s+/).length/200))+' min de lectura';
-const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'texto';
-const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DEFAULT={brand:'6AM...',h1:'Pensar en voz alta,',h2:'por escrito.',sub:'Un cuaderno de pensamientos, escritos y artículos propios. Sin prisa y sin ruido.',
- cats:['Pensamientos','Escritos','Artículos'],
- about:['Aquí escribo lo que pienso, lo que me preocupa y lo que voy aprendiendo. Algunos textos son breves y otros más largos; todos son honestos.','Publico cuando tengo algo que decir, sin calendario fijo.'],posts:DEFAULT_POSTS};
-const baseTitle=document.title;
-let DB=JSON.parse(JSON.stringify(DEFAULT)),filter='Todo',shown=null,busy=false;
-$('#yr').textContent=new Date().getFullYear();
-
-/* tema */
-const root=document.documentElement;
-try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch(e){}
-$('#theme').onclick=()=>{
-  const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-  root.dataset.theme=dark?'light':'dark';
-  try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}
-};
-
-/* modo autor: solo guarda quien tenga el token de GitHub de este repositorio */
-const host=location.hostname,seg=location.pathname.split('/')[1]||'';
-let cfg={repo:host.endsWith('.github.io')?host.split('.')[0]+'/'+(seg||host):'',token:''};
-try{localStorage.removeItem('adm')}catch(e){}
-const te=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-async function dkey(pw,salt){const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function seal(pw,tok){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));return{salt:b64(salt),iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await dkey(pw,salt),te.encode(tok)))}}
-async function unseal(pw,v){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.iv)},await dkey(pw,unb(v.salt)),unb(v.ct)))}
-const vault=()=>{try{return JSON.parse(localStorage.getItem('vault')||'null')}catch(e){return null}};
-const isAdmin=()=>!!cfg.token;
-const api=(m,b)=>fetch('https://api.github.com/repos/'+cfg.repo+'/contents/posts.json',{method:m,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'},body:b?JSON.stringify(b):undefined});
-async function save(msg){
-  let r=await api('GET');
-  if(r.status===401||r.status===403)throw new Error('El token no es válido o no tiene permiso de escritura');
-  const sha=r.ok?(await r.json()).sha:null;
-  const content=btoa(unescape(encodeURIComponent(JSON.stringify(DB,null,1))));
-  r=await api('PUT',Object.assign({message:msg,content},sha?{sha}:{}));
-  if(!r.ok)throw new Error('No se pudo guardar (error '+r.status+')');
-}
-async function commit(fn,msg,to){
-  const snap=JSON.stringify(DB);
-  try{fn();await save(msg);toast('Guardado. Se verá publicado en 1 o 2 minutos.');nav(to)}
-  catch(err){DB=JSON.parse(snap);toast(err.message)}
-}
-let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),4500)}
-const nav=h=>{if((location.hash||'#/')===h)render();else location.hash=h};
-async function load(){
-  try{const r=await fetch('posts.json?'+Date.now());if(r.ok)DB=Object.assign({},DEFAULT,await r.json())}catch(e){}
-}
-
-/* vistas */
-const tools=()=>isAdmin()?'<div class="tools"><a class="btn" href="#/nuevo">Añadir artículo</a><a class="btn ghost" href="#/ajustes">Editar pestañas y textos</a><button class="btn ghost" data-out>Cerrar sesión</button></div>':'';
-const editLink=id=>isAdmin()?`<a class="edit" href="#/editar/${encodeURIComponent(id)}">Editar</a>`:'';
-function row(p){return `<li><a class="row" href="#/post/${encodeURIComponent(p.id)}"><div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span></div><div><h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}</p></div></a>${editLink(p.id)}</li>`}
-function listHTML(){return DB.posts.filter(p=>filter==='Todo'||p.cat===filter).map(row).join('')||'<li class="row"><p>Todavía no hay textos en esta pestaña.</p></li>'}
-function home(){
-  const cats=['Todo',...DB.cats];if(!cats.includes(filter))filter='Todo';
-  return `${tools()}<section class="hero"><h1><span class="rv" style="--n:0"><span>${esc(DB.h1)}</span></span><span class="rv" style="--n:1"><span><em>${esc(DB.h2)}</em></span></span></h1><p>${esc(DB.sub)}</p><div class="intro-rule"></div></section>
-  <section aria-label="Textos"><div class="filters" role="group" aria-label="Filtrar por tipo">${cats.map(c=>`<button data-f="${esc(c)}" aria-pressed="${c===filter}">${esc(c)}</button>`).join('')}</div><ul class="list" id="list">${listHTML()}</ul></section>`;
-}
-function postView(id){
-  const i=DB.posts.findIndex(p=>p.id===id);if(i<0)return home();
-  const p=DB.posts[i],n=DB.posts[(i+1)%DB.posts.length];
-  return `<article class="post"><a class="back" href="#/">Volver a todos los textos</a><button class="back share lnk" type="button" data-share="${esc(p.id)}">Compartir</button> ${isAdmin()?`<a class="back" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a>`:''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(t=>`<p>${esc(t)}</p>`).join('')}</div>${DB.posts.length>1?`<div class="next"><small>Siguiente texto</small><a href="#/post/${encodeURIComponent(n.id)}">${esc(n.title)}</a></div>`:''}</article>`;
-}
-const about=()=>`<section class="about"><h1>Sobre este cuaderno</h1><div>${DB.about.map(t=>`<p>${esc(t)}</p>`).join('')}</div></section>`;
-function login(){
-  const v=vault();
-  const help='<details><summary>¿Cómo consigo el token?</summary><ol><li>En GitHub: tu foto, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.</li><li>En Repository access elige Only select repositories y marca el repositorio del blog.</li><li>En Permissions, Repository permissions, pon Contents en Read and write.</li><li>Genera el token y cópialo.</li></ol></details>';
-  return `<section class="form"><a class="back" href="#/">Volver</a><h1>Acceso del autor</h1>`+(v?
-  `<form id="lf"><label>Contraseña<input name="pw" type="password" autocomplete="current-password" required></label><div class="acts"><button class="btn" type="submit">Entrar</button><button class="btn ghost" type="button" data-forget>Usar otro token en este dispositivo</button></div></form>`:
-  `<p class="hint">Primera vez en este dispositivo: pega tu token de GitHub y elige una contraseña. El token se guarda cifrado con ella y, a partir de ahora, solo necesitarás la contraseña.</p><form id="lf"><label>Repositorio<input name="repo" value="${esc(cfg.repo)}" placeholder="usuario/repositorio" required></label><label>Token de GitHub<input name="token" type="password" autocomplete="off" required></label><label>Contraseña nueva (mínimo 10 caracteres)<input name="pw" type="password" minlength="10" autocomplete="new-password" required></label><div class="acts"><button class="btn" type="submit">Guardar y entrar</button></div></form>${help}`)+`</section>`;
-}
-function editor(id){
-  if(!isAdmin())return login();
-  const p=DB.posts.find(x=>x.id===id)||{id:'',cat:DB.cats[0]||'',date:new Date().toISOString().slice(0,10),title:'',excerpt:'',body:[]};
-  return `<section class="form"><a class="back" href="#/">Cancelar y volver</a><h1>${p.id?'Editar artículo':'Nuevo artículo'}</h1>
-  <form id="pf" data-id="${esc(p.id)}"><label>Título<input name="title" required value="${esc(p.title)}"></label>
-  <div class="two"><label>Pestaña<select name="cat">${DB.cats.map(c=>`<option${c===p.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></label><label>Fecha<input type="date" name="date" value="${p.date}" required></label></div>
-  <label>Resumen (aparece en el índice)<input name="excerpt" value="${esc(p.excerpt)}"></label>
-  <label>Texto (deja una línea en blanco entre párrafos)<textarea name="body" rows="16" required>${esc(p.body.join('\n\n'))}</textarea></label>
-  <div class="acts"><button class="btn" type="submit">Guardar y publicar</button>${p.id?'<button class="btn danger" type="button" data-del>Eliminar</button>':''}</div></form></section>`;
-}
-function settings(){
-  if(!isAdmin())return login();
-  const f=(n,l,v)=>`<label>${l}<input name="${n}" value="${esc(v)}"></label>`;
-  return `<section class="form"><a class="back" href="#/">Volver</a><h1>Pestañas y textos</h1><form id="sf">
-  ${f('brand','Nombre del blog',DB.brand)}${f('h1','Portada, primera línea',DB.h1)}${f('h2','Portada, segunda línea',DB.h2)}${f('sub','Portada, frase de apoyo',DB.sub)}
-  <fieldset><legend>Pestañas del índice</legend><div id="cats">${DB.cats.map(c=>`<div class="cat"><input value="${esc(c)}" data-o="${esc(c)}" aria-label="Nombre de la pestaña"><button type="button" class="btn ghost" data-rm>Quitar</button></div>`).join('')}</div><button type="button" class="btn ghost" id="addcat" style="margin-bottom:1rem">Añadir pestaña</button></fieldset>
-  <label>Página «Sobre mí» (separa los párrafos con una línea en blanco)<textarea name="about" rows="10">${esc(DB.about.join('\n\n'))}</textarea></label>
-  <div class="acts"><button class="btn" type="submit">Guardar cambios</button></div></form></section>`;
-}
-/* marca: los puntos suspensivos sobre el horizonte; el tercero es el sol que sale */
-let mk=0;
-function mark(){const id='hz'+(++mk);return `<svg class="dots" viewBox="0 0 118 30" aria-hidden="true"><clipPath id="${id}"><rect x="0" y="0" width="118" height="28.5"/></clipPath><circle cx="11" cy="19" r="9" fill="currentColor"/><circle cx="49" cy="19" r="9" fill="currentColor"/><g clip-path="url(#${id})"><circle class="sun" cx="88" cy="28.5" r="12"/></g><line class="hz" x1="0" y1="28.5" x2="118" y2="28.5" stroke-width="1.5"/></svg>`}
-function wordmark(n){const b=n.replace(/\s*(\.{3}|…)\s*$/,'');return b!==n?esc(b)+mark():esc(n)}
-function applyBrand(){const b=$('.brand');b.innerHTML=wordmark(DB.brand);b.setAttribute('aria-label',DB.brand+', inicio');curtain.firstElementChild.innerHTML=wordmark(DB.brand);$('#bn').textContent=DB.brand}
-const staticURL=id=>location.origin+location.pathname.replace(/[^/]*$/,'')+'p/'+encodeURIComponent(id)+'/';
-function render(){
-  const h=location.hash||'#/';shown=h;DB.posts.sort((a,b)=>b.date.localeCompare(a.date));
-  let v;
-  if(h.startsWith('#/post/'))v=postView(decodeURIComponent(h.slice(7)));
-  else if(h==='#/sobre')v=about();
-  else if(h==='#/nuevo')v=editor('');
-  else if(h.startsWith('#/editar/'))v=editor(decodeURIComponent(h.slice(9)));
-  else if(h==='#/ajustes'||(h==='#/admin'&&isAdmin()))v=settings();
-  else if(h==='#/admin')v=login();
-  else v=home();
-  view.innerHTML=v;applyBrand();
-  document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
-  const k=h==='#/sobre'?'about':h==='#/'?'home':'';
-  if(k)document.querySelector(`[data-nav="${k}"]`).setAttribute('aria-current','page');
-  const cur=h.startsWith('#/post/')&&DB.posts.find(p=>p.id===decodeURIComponent(h.slice(7)));
-  document.title=cur?cur.title+' · '+DB.brand:baseTitle;
-  bar.style.transform='scaleX(0)';
-}
-function go(){
-  if(busy)return;
-  if(reduce){render();scrollTo(0,0);return}
-  busy=true;curtain.className='curtain cover';
-  setTimeout(()=>{render();scrollTo(0,0);curtain.className='curtain leave';
-    setTimeout(()=>{curtain.className='curtain';busy=false;if((location.hash||'#/')!==shown)go()},760)},700);
-}
-addEventListener('hashchange',go);
-
-/* acciones */
-view.addEventListener('click',e=>{
-  const t=e.target,b=t.closest('[data-f]');
-  if(b){filter=b.dataset.f;
-    view.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    const l=$('#list');l.innerHTML=listHTML();l.classList.remove('swap');void l.offsetWidth;l.classList.add('swap');return}
-  const sh=t.closest('[data-share]');
-  if(sh){const p=DB.posts.find(x=>x.id===sh.dataset.share),url=staticURL(sh.dataset.share);
-    if(navigator.share)navigator.share({title:p?p.title:DB.brand,url}).catch(()=>{});
-    else navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado'),()=>toast(url));
-    return}
-  if(t.closest('[data-out]')){cfg.token='';toast('Sesión cerrada');nav('#/');return}
-  if(t.closest('[data-forget]')){try{localStorage.removeItem('vault')}catch(x){}render();return}
-  if(t.closest('[data-rm]')){t.closest('.cat').remove();return}
-  if(t.closest('#addcat')){
-    const d=document.createElement('div');d.className='cat';
-    d.innerHTML='<input data-o="" aria-label="Nombre de la pestaña" placeholder="Nueva pestaña"><button type="button" class="btn ghost" data-rm>Quitar</button>';
-    $('#cats').appendChild(d);d.firstChild.focus();return}
-  if(t.closest('[data-del]')&&confirm('¿Eliminar este artículo? No se puede deshacer.')){
-    const id=$('#pf').dataset.id;
-    commit(()=>{DB.posts=DB.posts.filter(x=>x.id!==id)},'Eliminar artículo','#/')}
-});
-view.addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,fd=new FormData(f),btn=f.querySelector('[type=submit]');btn.disabled=true;
-  try{
-    if(f.id==='lf'){
-      const v=vault(),pw=fd.get('pw');
-      if(v){
-        let token;try{token=await unseal(pw,v)}catch(x){throw new Error('Contraseña incorrecta')}
-        cfg={repo:v.repo,token};
-      }else{
-        const repo=fd.get('repo').trim(),token=fd.get('token').trim();
-        const r=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+token}});
-        if(!r.ok)throw new Error('No se pudo verificar. Revisa el repositorio y el token.');
-        const j=await r.json();
-        if(j.permissions&&j.permissions.push===false)throw new Error('Este token no tiene permiso de escritura.');
-        const sl=await seal(pw,token);
-        try{localStorage.setItem('vault',JSON.stringify(Object.assign({repo},sl)))}catch(x){}
-        cfg={repo,token};
-      }
-      toast('Sesión iniciada');nav('#/');
-    }else if(f.id==='pf'){
-      const id0=f.dataset.id,t=fd.get('title').trim();
-      const body=fd.get('body').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
-      await commit(()=>{
-        let p=DB.posts.find(x=>x.id===id0);
-        if(!p){let id=slug(t);if(DB.posts.some(x=>x.id===id))id+='-'+Date.now().toString(36);p={id};DB.posts.push(p)}
-        Object.assign(p,{title:t,cat:fd.get('cat'),date:fd.get('date'),excerpt:fd.get('excerpt').trim(),body});
-      },'Guardar: '+t,'#/');
-    }else if(f.id==='sf'){
-      const rows=[...f.querySelectorAll('.cat input')].map(i=>({o:i.dataset.o,n:i.value.trim()})).filter(r=>r.n);
-      await commit(()=>{
-        DB.posts.forEach(p=>{const r=rows.find(r=>r.o===p.cat);p.cat=r?r.n:(rows[0]?rows[0].n:'')});
-        DB.cats=rows.map(r=>r.n);
-        DB.brand=fd.get('brand').trim()||'Cuaderno';DB.h1=fd.get('h1').trim();DB.h2=fd.get('h2').trim();DB.sub=fd.get('sub').trim();
-        DB.about=fd.get('about').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
-      },'Actualizar pestañas y textos','#/');
-    }
-  }catch(err){toast(err.message)}
-  finally{btn.disabled=false}
-});
-addEventListener('scroll',()=>{
-  if(!view.querySelector('.post'))return;
-  const h=document.documentElement.scrollHeight-innerHeight;
-  bar.style.transform=`scaleX(${h>0?Math.min(1,scrollY/h):0})`;
-},{passive:true});
-Promise.race([load(),new Promise(r=>setTimeout(r,1500))]).then(render);
-</script>
+<script src="app.js"></script>
+<script src="sky.js"></script>
 </body>
 </html>
