@@ -3,21 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cuaderno · pensamientos, escritos y artículos</title>
+<title>6AM… · Sueños, venazos, poesía y citas</title>
+<meta name="description" content="6AM… es un cuaderno de escritos propios: sueños, venazos, poesía, citas y textos breves. Antes de que amanezca. Sin prisa y sin ruido.">
+<link rel="canonical" href="https://mmh17007.github.io/6AM.../">
+<meta name="theme-color" content="#0E1013">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="6AM…" href="feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="6AM…">
+<meta property="og:title" content="6AM… · Antes de que amanezca">
+<meta property="og:description" content="Un cuaderno de sueños, venazos, poesía y citas. Sin prisa y sin ruido.">
+<meta property="og:url" content="https://mmh17007.github.io/6AM.../">
+<meta property="og:image" content="https://mmh17007.github.io/6AM.../og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#E8EBE6;--ink:#17202B;--muted:#58646F;--line:#C6CCC4;--accent:#2E4A3E;--brass:#8E6F3A;--curtain:#2E4A3E;--curtain-ink:#E8EBE6;
+  --bg:#F3EEE5;--ink:#14171B;--muted:#5C6169;--line:#DDD5C7;--accent:#4E6B58;--brass:#B4532F;--sun:#E9906B;--curtain:#0E1013;--curtain-ink:#EEE7DB;
   --serif:'Newsreader',Georgia,'Times New Roman',serif;--sans:'Figtree','Helvetica Neue',Arial,sans-serif;
   --ease:cubic-bezier(.76,0,.24,1);--soft:cubic-bezier(.22,1,.36,1);
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#10161C;--ink:#E9E6DE;--muted:#98A2AA;--line:#27323B;--accent:#8FB5A1;--brass:#C4A66B;--curtain:#1B2A25;--curtain-ink:#E9E6DE}
+  :root:not([data-theme="light"]){--bg:#0E1013;--ink:#EEE7DB;--muted:#9EA3AB;--line:#262A31;--accent:#A3BBA9;--brass:#E9906B;--curtain:#171A1F;--curtain-ink:#EEE7DB}
 }
-:root[data-theme="dark"]{--bg:#10161C;--ink:#E9E6DE;--muted:#98A2AA;--line:#27323B;--accent:#8FB5A1;--brass:#C4A66B;--curtain:#1B2A25;--curtain-ink:#E9E6DE}
+:root[data-theme="dark"]{--bg:#0E1013;--ink:#EEE7DB;--muted:#9EA3AB;--line:#262A31;--accent:#A3BBA9;--brass:#E9906B;--curtain:#171A1F;--curtain-ink:#EEE7DB}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;transition:background .5s,color .5s;overflow-x:hidden}
@@ -29,7 +45,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 /* cabecera */
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;height:4.25rem}
-.brand{font-family:var(--serif);font-size:1.6rem;font-style:italic;font-weight:400;letter-spacing:.01em}
+.brand{font-family:var(--serif);font-size:1.6rem;font-weight:400;letter-spacing:-.01em;display:inline-flex;align-items:baseline;gap:.1em}
+.dots{width:1.45em;height:.37em;flex:none;overflow:visible}
+.dots .hz{stroke:currentColor;opacity:.35}
+.dots .sun{fill:var(--sun);transition:transform 1s var(--soft) .25s}
 nav{display:flex;align-items:center;gap:1.6rem;font-size:.95rem;font-weight:500}
 .lnk{position:relative;padding:.25rem 0}
 .lnk::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .5s var(--soft)}
@@ -119,9 +138,12 @@ legend{font-weight:500;font-size:.92rem;padding:0 .4rem}
 
 /* cortina */
 .curtain{position:fixed;inset:0;z-index:50;background:var(--curtain);color:var(--curtain-ink);display:grid;place-items:center;transform:translateY(100%);pointer-events:none;font-family:var(--serif);font-style:italic;font-size:clamp(2rem,6vw,3.5rem);font-weight:300}
-.curtain span{opacity:0;transition:opacity .4s}
+.curtain span{opacity:0;transition:opacity .4s;display:inline-flex;align-items:baseline;gap:.1em;font-style:normal}
+.curtain .sun{transform:translateY(12px)}
 .curtain.cover{transform:none;transition:transform .65s var(--ease);pointer-events:all}
 .curtain.cover span{opacity:1;transition-delay:.3s}
+.curtain.cover .sun{transform:none}
+.share{margin-left:1.2rem}
 .curtain.leave{transform:translateY(-100%);transition:transform .75s var(--ease)}
 
 @media (max-width:760px){
@@ -140,10 +162,10 @@ legend{font-weight:500;font-size:.92rem;padding:0 .4rem}
 </style>
 </head>
 <body>
-<div class="curtain" id="curtain" aria-hidden="true"><span>Cuaderno</span></div>
+<div class="curtain" id="curtain" aria-hidden="true"><span>6AM…</span></div>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="#/">Cuaderno</a>
+    <a class="brand" href="#/" aria-label="6AM…, inicio">6AM…</a>
     <nav aria-label="Principal">
       <a class="lnk" href="#/" data-nav="home">Inicio</a>
       <a class="lnk" href="#/sobre" data-nav="about">Sobre mí</a>
@@ -154,7 +176,7 @@ legend{font-weight:500;font-size:.92rem;padding:0 .4rem}
 </header>
 <div class="toast" id="toast" role="status"></div>
 <main id="view" class="wrap"></main>
-<footer><div class="wrap"><span>© <span id="yr"></span> <span id="bn">Cuaderno</span>. Todos los textos son propios.</span><span><a class="lnk" href="#/">Inicio</a> &nbsp; <a class="lnk" href="#/admin">Acceso autor</a></span></div></footer>
+<footer><div class="wrap"><span>© <span id="yr"></span> <span id="bn">6AM…</span>. Todos los textos son propios.</span><span><a class="lnk" href="#/">Inicio</a> &nbsp; <a class="lnk" href="feed.xml">RSS</a> &nbsp; <a class="lnk" href="#/admin">Acceso autor</a></span></div></footer>
 
 <script>
 /* Textos de ejemplo. Con el modo autor activado, todo se edita desde la propia web. */
@@ -181,9 +203,10 @@ const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',m
 const mins=p=>Math.max(1,Math.round(p.body.join(' ').split(/\s+/).length/200))+' min de lectura';
 const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'texto';
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const DEFAULT={brand:'Cuaderno',h1:'Pensar en voz alta,',h2:'por escrito.',sub:'Un cuaderno de pensamientos, escritos y artículos propios. Sin prisa y sin ruido.',
+const DEFAULT={brand:'6AM...',h1:'Pensar en voz alta,',h2:'por escrito.',sub:'Un cuaderno de pensamientos, escritos y artículos propios. Sin prisa y sin ruido.',
  cats:['Pensamientos','Escritos','Artículos'],
  about:['Aquí escribo lo que pienso, lo que me preocupa y lo que voy aprendiendo. Algunos textos son breves y otros más largos; todos son honestos.','Publico cuando tengo algo que decir, sin calendario fijo.'],posts:DEFAULT_POSTS};
+const baseTitle=document.title;
 let DB=JSON.parse(JSON.stringify(DEFAULT)),filter='Todo',shown=null,busy=false;
 $('#yr').textContent=new Date().getFullYear();
 
@@ -239,7 +262,7 @@ function home(){
 function postView(id){
   const i=DB.posts.findIndex(p=>p.id===id);if(i<0)return home();
   const p=DB.posts[i],n=DB.posts[(i+1)%DB.posts.length];
-  return `<article class="post"><a class="back" href="#/">Volver a todos los textos</a> ${isAdmin()?`<a class="back" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a>`:''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(t=>`<p>${esc(t)}</p>`).join('')}</div>${DB.posts.length>1?`<div class="next"><small>Siguiente texto</small><a href="#/post/${encodeURIComponent(n.id)}">${esc(n.title)}</a></div>`:''}</article>`;
+  return `<article class="post"><a class="back" href="#/">Volver a todos los textos</a><button class="back share lnk" type="button" data-share="${esc(p.id)}">Compartir</button> ${isAdmin()?`<a class="back" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a>`:''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(t=>`<p>${esc(t)}</p>`).join('')}</div>${DB.posts.length>1?`<div class="next"><small>Siguiente texto</small><a href="#/post/${encodeURIComponent(n.id)}">${esc(n.title)}</a></div>`:''}</article>`;
 }
 const about=()=>`<section class="about"><h1>Sobre este cuaderno</h1><div>${DB.about.map(t=>`<p>${esc(t)}</p>`).join('')}</div></section>`;
 function login(){
@@ -268,7 +291,12 @@ function settings(){
   <label>Página «Sobre mí» (separa los párrafos con una línea en blanco)<textarea name="about" rows="10">${esc(DB.about.join('\n\n'))}</textarea></label>
   <div class="acts"><button class="btn" type="submit">Guardar cambios</button></div></form></section>`;
 }
-function applyBrand(){$('.brand').textContent=DB.brand;curtain.firstElementChild.textContent=DB.brand;$('#bn').textContent=DB.brand}
+/* marca: los puntos suspensivos sobre el horizonte; el tercero es el sol que sale */
+let mk=0;
+function mark(){const id='hz'+(++mk);return `<svg class="dots" viewBox="0 0 118 30" aria-hidden="true"><clipPath id="${id}"><rect x="0" y="0" width="118" height="28.5"/></clipPath><circle cx="11" cy="19" r="9" fill="currentColor"/><circle cx="49" cy="19" r="9" fill="currentColor"/><g clip-path="url(#${id})"><circle class="sun" cx="88" cy="28.5" r="12"/></g><line class="hz" x1="0" y1="28.5" x2="118" y2="28.5" stroke-width="1.5"/></svg>`}
+function wordmark(n){const b=n.replace(/\s*(\.{3}|…)\s*$/,'');return b!==n?esc(b)+mark():esc(n)}
+function applyBrand(){const b=$('.brand');b.innerHTML=wordmark(DB.brand);b.setAttribute('aria-label',DB.brand+', inicio');curtain.firstElementChild.innerHTML=wordmark(DB.brand);$('#bn').textContent=DB.brand}
+const staticURL=id=>location.origin+location.pathname.replace(/[^/]*$/,'')+'p/'+encodeURIComponent(id)+'/';
 function render(){
   const h=location.hash||'#/';shown=h;DB.posts.sort((a,b)=>b.date.localeCompare(a.date));
   let v;
@@ -284,7 +312,7 @@ function render(){
   const k=h==='#/sobre'?'about':h==='#/'?'home':'';
   if(k)document.querySelector(`[data-nav="${k}"]`).setAttribute('aria-current','page');
   const cur=h.startsWith('#/post/')&&DB.posts.find(p=>p.id===decodeURIComponent(h.slice(7)));
-  document.title=(cur?cur.title+' · ':'')+DB.brand;
+  document.title=cur?cur.title+' · '+DB.brand:baseTitle;
   bar.style.transform='scaleX(0)';
 }
 function go(){
@@ -302,6 +330,11 @@ view.addEventListener('click',e=>{
   if(b){filter=b.dataset.f;
     view.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));
     const l=$('#list');l.innerHTML=listHTML();l.classList.remove('swap');void l.offsetWidth;l.classList.add('swap');return}
+  const sh=t.closest('[data-share]');
+  if(sh){const p=DB.posts.find(x=>x.id===sh.dataset.share),url=staticURL(sh.dataset.share);
+    if(navigator.share)navigator.share({title:p?p.title:DB.brand,url}).catch(()=>{});
+    else navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado'),()=>toast(url));
+    return}
   if(t.closest('[data-out]')){cfg.token='';toast('Sesión cerrada');nav('#/');return}
   if(t.closest('[data-forget]')){try{localStorage.removeItem('vault')}catch(x){}render();return}
   if(t.closest('[data-rm]')){t.closest('.cat').remove();return}
