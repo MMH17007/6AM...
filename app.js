@@ -140,9 +140,11 @@ function tools() {
   const n = newDrafts().length;
   return `<div class="tools"><a class="btn" href="#/nuevo">Nuevo texto</a><a class="btn ghost" href="${ADMIN}">Borradores${n ? ' (' + n + ')' : ''}</a><a class="btn ghost" href="#/ajustes">Pestañas y textos</a><button class="btn ghost" data-out>Cerrar sesión</button></div>`;
 }
-const editLink = id => isAdmin() ? `<a class="edit" href="#/editar/${encodeURIComponent(id)}">Editar</a>` : '';
-function row(p) { return `<li><a class="row" href="#/post/${encodeURIComponent(p.id)}"><div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span></div><div><h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}</p></div></a>${editLink(p.id)}</li>`; }
-function listHTML() { return DB.posts.filter(p => filter === 'Todo' || p.cat === filter).map(row).join('') || '<li class="row"><p>Todavía no hay textos en esta pestaña.</p></li>'; }
+const editLink = (id, oculto) => isAdmin() ? `<div class="adm">${eyeBtn(id, oculto)}<a class="edit" href="#/${oculto ? 'oculto' : 'editar'}/${encodeURIComponent(id)}">Editar</a></div>` : '';
+/* El administrador ve también los ocultos, mezclados por fecha. */
+const allPosts = () => isAdmin() && HID ? [...DB.posts.filter(p => !HID.some(h => h.id === p.id)), ...HID].sort((a, b) => b.date.localeCompare(a.date)) : DB.posts;
+function row(p) { const o = isAdmin() && (HID || []).some(x => x.id === p.id); return `<li${o ? ' class="off"' : ''}><a class="row" href="#/${o ? 'oculto' : 'post'}/${encodeURIComponent(p.id)}"><div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span>${o ? '<span>Oculto</span>' : ''}</div><div><h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}</p></div></a>${editLink(p.id, o)}</li>`; }
+function listHTML() { return allPosts().filter(p => filter === 'Todo' || p.cat === filter).map(row).join('') || '<li class="row"><p>Todavía no hay textos en esta pestaña.</p></li>'; }
 function home() {
   const cats = ['Todo', ...DB.cats]; if (!cats.includes(filter)) filter = 'Todo';
   return `${tools()}<section class="hero"><h1><span class="rv" style="--n:0"><span>${esc(DB.h1)}</span></span><span class="rv" style="--n:1"><span><em>${esc(DB.h2)}</em></span></span></h1><p>${esc(DB.sub)}</p><div class="intro-rule"></div></section>
@@ -151,7 +153,7 @@ function home() {
 function postView(id) {
   const i = DB.posts.findIndex(p => p.id === id); if (i < 0) return null;
   const p = DB.posts[i], n = DB.posts[(i + 1) % DB.posts.length];
-  return `<article class="post"><a class="back" href="#/">Volver a todos los textos</a><button class="back share lnk" type="button" data-share="${esc(p.id)}">Compartir</button> ${isAdmin() ? `<a class="back share" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a>` : ''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(rich).join('')}</div>${DB.posts.length > 1 ? `<div class="next"><small>Siguiente texto</small><a href="#/post/${encodeURIComponent(n.id)}">${esc(n.title)}</a></div>` : ''}</article>`;
+  return `<article class="post"><a class="back" href="#/">Volver a todos los textos</a><button class="back share lnk" type="button" data-share="${esc(p.id)}">Compartir</button> ${isAdmin() ? `<a class="back share" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a> ${eyeBtn(p.id, false, 'vis back share')}` : ''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(rich).join('')}</div>${DB.posts.length > 1 ? `<div class="next"><small>Siguiente texto</small><a href="#/post/${encodeURIComponent(n.id)}">${esc(n.title)}</a></div>` : ''}</article>`;
 }
 const about = () => `<section class="about"><h1>Sobre este cuaderno</h1><div>${DB.about.map(t => `<p>${esc(t)}</p>`).join('')}</div></section>`;
 
@@ -171,7 +173,7 @@ function desk() {
     (ds.length ? `<ul class="drafts">${ds.map(([k, d]) => `<li><a href="#/borrador/${encodeURIComponent(k.slice(2))}"><b>${esc(d.title || 'Documento sin título')}</b><span>${words(d.text)} palabras · editado ${when(d.updated)}</span></a><button class="btn ghost" type="button" data-deldraft="${esc(k)}">Descartar</button></li>`).join('')}</ul>`
       : '<p class="hint">No hay borradores. Lo que empieces a escribir se guarda aquí solo, en este dispositivo, hasta que lo publiques.</p>') +
     `<h2 class="sub">Textos ocultos</h2>` +
-    (HID && HID.length ? `<ul class="drafts">${HID.map(p => `<li><a href="#/oculto/${encodeURIComponent(p.id)}"><b>${esc(p.title || 'Sin título')}</b><span>${words(p.body.join(' '))} palabras · no aparece en el blog</span></a></li>`).join('')}</ul>`
+    (HID && HID.length ? `<ul class="drafts">${HID.map(p => `<li><a href="#/oculto/${encodeURIComponent(p.id)}"><b>${esc(p.title || 'Sin título')}</b><span>${words(p.body.join(' '))} palabras · no aparece en el blog</span></a>${eyeBtn(p.id, true)}</li>`).join('')}</ul>`
       : '<p class="hint">Aquí aparecen los textos que ocultes del blog. Solo los ves tú.</p>') + `</section>`;
 }
 function settings() {
@@ -218,7 +220,7 @@ function editorView(e) {
    <div class="gd-row"><input class="gd-title" id="ed-title" value="${esc(e.title)}" placeholder="Documento sin título" aria-label="Título del texto" maxlength="160" autocomplete="off"><span class="gd-chip">${e.kind === 'hidden' ? 'Oculto' : pub ? 'Publicado' : 'Borrador'}</span><span class="gd-status" id="ed-status" role="status"></span></div>
    <div class="gd-menu" role="menubar">${Object.keys(MENUS).map(m => `<button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="${m}">${MENUS[m].label}</button>`).join('')}</div>
   </div>
-  <div class="gd-right"><button type="button" class="gd-share" data-act="${e.kind === 'hidden' ? 'unhide' : 'publish'}">${ICON.lock}<span>${e.kind === 'hidden' ? 'Mostrar en el blog' : pub ? 'Publicar cambios' : 'Publicar'}</span></button><button type="button" class="gd-avatar" data-out title="Cerrar sesión" aria-label="Cerrar sesión">${esc((DB.brand || '6').charAt(0))}</button></div>
+  <div class="gd-right">${pub || e.kind === 'hidden' ? eyeBtn(e.key, e.kind === 'hidden', 'gd-ib') : ''}<button type="button" class="gd-share" data-act="${e.kind === 'hidden' ? 'unhide' : 'publish'}">${ICON.lock}<span>${e.kind === 'hidden' ? 'Mostrar en el blog' : pub ? 'Publicar cambios' : 'Publicar'}</span></button><button type="button" class="gd-avatar" data-out title="Cerrar sesión" aria-label="Cerrar sesión">${esc((DB.brand || '6').charAt(0))}</button></div>
  </div>
  <div class="gd-tools" role="toolbar" aria-label="Herramientas">
   ${ib('undo', ICON.undo, 'Deshacer (Ctrl+Z)')}${ib('redo', ICON.redo, 'Rehacer (Ctrl+Y)')}<span class="gd-sep"></span>
@@ -301,7 +303,7 @@ async function flush(e) {
 }
 async function publish() {
   const e = ED; if (!e) return;
-  if (e.kind === 'hidden') return unhide();
+  if (e.kind === 'hidden') return toggleVis(e.key);
   clearTimeout(localT); saveLocal();
   if (e.kind === 'post') { e.remoteDirty = true; await flush(e); return; }
   if (!e.title.trim()) { toast('Ponle un título antes de publicar'); $('#ed-title').focus(); return; }
@@ -336,43 +338,49 @@ async function remove() {
   clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
   try { await commit(() => { DB.posts = DB.posts.filter(x => x.id !== e.key); }, 'Eliminar: ' + (e.title || e.key)); ED = null; delDraft('p:' + e.key); nav('#/'); } catch (x) {}
 }
-/* Ocultar: primero se guarda una copia cifrada, luego se quita del blog. Si falla lo segundo, se deshace la copia. */
-async function hide() {
-  const e = ED; if (!e || e.kind !== 'post') return;
-  if (e.remoteDirty) { await flush(e); if (e.remoteDirty) { toast('Espera a que se publiquen los cambios antes de ocultarlo'); return; } }
-  const p = DB.posts.find(x => x.id === e.key); if (!p) return;
-  if (!confirm('¿Ocultar «' + p.title + '» del blog? Dejará de verse en la web y solo lo verás tú, en el escritorio.')) return;
-  const copy = JSON.parse(JSON.stringify(p));
-  clearTimeout(syncT); e.moving = true;
-  try {
-    await hidSave(l => { l.push(copy); }, 'Actualizar datos');
-  } catch (x) { e.moving = false; toast(x.message); return; }
-  try {
-    await commit(() => { DB.posts = DB.posts.filter(x => x.id !== copy.id); }, 'Actualizar textos');
-  } catch (x) {
-    try { await hidSave(l => { const i = l.findIndex(y => y.id === copy.id); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos'); } catch (y) {}
-    e.moving = false; return;
-  }
-  clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
-  ED = null; delDraft('p:' + copy.id);
-  toast('Oculto. Solo lo verás tú.');
-  nav('#/oculto/' + encodeURIComponent(copy.id));
+/* Botón del ojo: abierto = visible en el blog; tachado = oculto. */
+const eyeBtn = (id, oculto, cls) => { const l = oculto ? 'Oculto. Pulsa para mostrarlo en el blog' : 'Visible. Pulsa para ocultarlo del blog'; return `<button type="button" class="${cls || 'vis'}" data-vis="${esc(id)}" aria-pressed="${oculto}" title="${l}" aria-label="${l}">${oculto ? ICON.eyeOff : ICON.eye}</button>`; };
+/* Trae la versión más reciente de GitHub: la web publicada puede ir un par de minutos por detrás. */
+async function fresh() {
+  const r = await api('GET'); if (!r.ok) throw new Error('No se pudo leer el blog (error ' + r.status + ')');
+  DB = Object.assign({}, DEFAULT, JSON.parse(dec64((await r.json()).content)));
+  DB.posts.sort((a, b) => b.date.localeCompare(a.date));
 }
-/* Mostrar: primero vuelve al blog, luego se quita de los ocultos. */
-async function unhide() {
-  const e = ED; if (!e || e.kind !== 'hidden') return;
-  if (e.remoteDirty) { await flush(e); if (e.remoteDirty) { toast('Espera a que se guarden los cambios antes de mostrarlo'); return; } }
-  const p = (HID || []).find(x => x.id === e.key); if (!p) return;
-  if (DB.posts.some(x => x.id === p.id)) { toast('Ya hay un texto público con ese id'); return; }
-  const copy = JSON.parse(JSON.stringify(p));
-  clearTimeout(syncT); e.moving = true;
-  try { await commit(() => { DB.posts.push(copy); }, 'Mostrar en el blog: ' + copy.title); } catch (x) { e.moving = false; return; }
-  try { await hidSave(l => { const i = l.findIndex(y => y.id === copy.id); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos'); }
-  catch (x) { toast('Publicado, pero no se pudo quitar de ocultos: ' + x.message); }
-  clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
-  ED = null; delDraft('p:' + copy.id);
-  toast('Visible en el blog en 1 o 2 minutos.');
-  nav('#/post/' + encodeURIComponent(copy.id));
+let moving = false;
+async function toggleVis(id) {
+  if (moving || !isAdmin()) return;
+  moving = true;
+  const e = ED && ED.key === id && ED.kind !== 'draft' ? ED : null;
+  try {
+    if (e && e.remoteDirty) { await flush(e); if (e.remoteDirty) throw new Error('Espera a que se guarden los cambios y vuelve a pulsar'); }
+    HID = (await hidGet()).list;
+    await fresh();
+    const hidden = HID.find(x => x.id === id), pub = DB.posts.find(x => x.id === id), p = pub || hidden;
+    if (!p) throw new Error('No encuentro ese texto');
+    const copy = JSON.parse(JSON.stringify(p));
+    /* Cambios escritos en este dispositivo que aún no se habían subido */
+    const loc = getDrafts()['p:' + id];
+    if (loc) Object.assign(copy, { title: loc.title.trim() || 'Sin título', cat: loc.cat, date: loc.date, excerpt: loc.excerpt.trim() }, paras(loc.text).length ? { body: paras(loc.text) } : {});
+    if (pub && !confirm('¿Ocultar «' + copy.title + '» del blog? Dejará de verse en la web y solo lo verás tú.')) return;
+    if (e) { clearTimeout(syncT); clearTimeout(localT); e.moving = true; }
+    const quitar = () => hidSave(l => { const i = l.findIndex(y => y.id === id); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos');
+    if (pub) {
+      /* Ocultar: primero la copia cifrada, luego se quita del blog. Si falla lo segundo, se deshace la copia. */
+      await hidSave(l => { const i = l.findIndex(y => y.id === id); if (i >= 0) l[i] = copy; else l.push(copy); }, 'Actualizar datos');
+      try { await save(() => { DB.posts = DB.posts.filter(x => x.id !== id); }, 'Actualizar textos'); }
+      catch (x) { try { await quitar(); } catch (y) {} throw x; }
+    } else {
+      /* Mostrar: primero vuelve al blog, luego se quita de los ocultos. */
+      await save(() => { if (!DB.posts.some(x => x.id === id)) DB.posts.push(copy); }, 'Mostrar en el blog: ' + copy.title);
+      try { await quitar(); } catch (x) { toast('Publicado, pero no se pudo quitar de ocultos: ' + x.message); }
+    }
+    delDraft('p:' + id);
+    toast(pub ? 'Oculto. Solo lo verás tú.' : 'Visible en el blog en 1 o 2 minutos.');
+    if (e) { e.remoteDirty = false; ED = null; nav((pub ? '#/oculto/' : '#/editar/') + encodeURIComponent(id)); }
+    else if (pub && (location.hash || '').startsWith('#/post/')) nav('#/');
+    else render();
+  } catch (x) { if (e) e.moving = false; toast(x.message); }
+  finally { moving = false; }
 }
 function insert(s) {
   const t = $('#ed-body'); t.focus();
@@ -410,8 +418,8 @@ function act(a) {
     case 'desk': nav(ADMIN); break;
     case 'home': nav('#/'); break;
     case 'publish': publish(); break;
-    case 'hide': hide(); break;
-    case 'unhide': unhide(); break;
+    case 'hide': toggleVis(ED.key); break;
+    case 'unhide': toggleVis(ED.key); break;
     case 'save': clearTimeout(localT); saveLocal(); if (ED.kind !== 'draft') { ED.remoteDirty = true; flush(ED); } break;
     case 'delete': remove(); break;
   }
@@ -497,6 +505,7 @@ view.addEventListener('click', e => {
   }
   const menu = t.closest('[data-menu]'); if (menu) { openMenu(menu); return; }
   const a = t.closest('[data-act]'); if (a) { closeMenu(); act(a.dataset.act); return; }
+  const vis = t.closest('[data-vis]'); if (vis) { toggleVis(vis.dataset.vis); return; }
   const eye = t.closest('[data-eye]');
   if (eye) {
     const i = eye.previousElementSibling, show = i.type === 'password';
@@ -562,6 +571,7 @@ view.addEventListener('submit', async e => {
         VPW = pw;
       }
       lastAct = Date.now();
+      try { await fresh(); } catch (x) {}
       try { HID = (await hidGet()).list; } catch (x) { HID = []; toast(x.message); }
       toast('Sesión iniciada');
       if (/^#\/(borrador|editar|oculto|ajustes|nuevo|escritorio)/.test(location.hash)) render(); else nav(ADMIN);

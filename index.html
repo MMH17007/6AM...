@@ -121,7 +121,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .btn.danger{background:transparent;color:#B3402E;border-color:#B3402E}
 .btn:disabled{opacity:.5;pointer-events:none}
 .list li{position:relative}
-.edit{position:absolute;right:0;top:1.2rem;z-index:2;font-size:.88rem;font-weight:600;color:var(--brass);background:var(--bg);padding:.2rem .7rem;border:1px solid var(--line);border-radius:2rem}
+.adm{position:absolute;right:0;top:1.2rem;z-index:2;display:flex;align-items:center;gap:.5rem}
+.vis{display:inline-grid;place-items:center;width:2.3rem;height:2.3rem;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--brass);cursor:pointer}
+.vis svg{width:1.2rem;height:1.2rem;fill:currentColor}
+.vis.back{vertical-align:middle}
+.list li.off .row{opacity:.5}
+.list li.off .meta span{display:block}
+.edit{font-size:.88rem;font-weight:600;color:var(--brass);background:var(--bg);padding:.2rem .7rem;border:1px solid var(--line);border-radius:2rem}
 .form{padding:clamp(2.5rem,6vw,4.5rem) 0 4rem;max-width:44rem}
 .form h1{font-family:var(--serif);font-weight:300;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.05;margin:0 0 2rem;letter-spacing:-.02em}
 .form label{display:block;font-weight:500;font-size:.92rem;margin-bottom:1.3rem}
@@ -138,7 +144,7 @@ legend{font-weight:500;font-size:.92rem;padding:0 .4rem}
 .form details{margin-top:1.8rem}.form details ol{padding-left:1.2rem}
 .toast{position:fixed;left:50%;bottom:calc(1.5rem + env(safe-area-inset-bottom,0px));transform:translate(-50%,2rem);background:var(--ink);color:var(--bg);padding:.8rem 1.3rem;border-radius:2rem;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .5s,transform .5s var(--soft);z-index:60;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:760px){.two{grid-template-columns:1fr}.edit{top:.8rem}}
+@media (max-width:760px){.two{grid-template-columns:1fr}.adm{top:.8rem}}
 
 /* cortina */
 .curtain{position:fixed;inset:0;z-index:50;background:var(--curtain);color:var(--curtain-ink);display:grid;place-items:center;transform:translateY(100%);pointer-events:none;font-family:var(--serif);font-style:italic;font-size:clamp(2rem,6vw,3.5rem);font-weight:300}
