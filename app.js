@@ -60,7 +60,32 @@ async function seal(pw, tok) { const salt = crypto.getRandomValues(new Uint8Arra
 async function unseal(pw, v) { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb(v.iv) }, await dkey(pw, unb(v.salt)), unb(v.ct))); }
 const vault = () => { try { return JSON.parse(localStorage.getItem('vault') || 'null'); } catch (e) { return null; } };
 const isAdmin = () => !!cfg.token;
-const api = (m, b) => fetch('https://api.github.com/repos/' + cfg.repo + '/contents/posts.json', { method: m, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' }, body: b ? JSON.stringify(b) : undefined });
+const api = (m, b, f) => fetch('https://api.github.com/repos/' + cfg.repo + '/contents/' + (f || 'posts.json'), { method: m, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' }, body: b ? JSON.stringify(b) : undefined });
+
+/* Textos ocultos: viven cifrados en ocultos.json (no se publica). Solo se leen con la contraseña del modo autor. */
+const HF = 'ocultos.json';
+let VPW = '', HID = null;
+async function hidGet() {
+  const r = await api('GET', null, HF);
+  if (r.status === 404) return { sha: null, list: [] };
+  if (!r.ok) throw new Error('No se pudieron leer los textos ocultos (error ' + r.status + ')');
+  const j = await r.json(), o = JSON.parse(dec64(j.content));
+  let list = [];
+  try { list = JSON.parse(await unseal(VPW, o)); } catch (e) { throw new Error('No se pudieron descifrar los textos ocultos. Revisa la contraseña.'); }
+  return { sha: j.sha, list };
+}
+/* Aplica fn sobre la lista más reciente y la vuelve a cifrar. Nunca escribe si no pudo leer y descifrar antes. */
+async function hidSave(fn, msg) {
+  for (let i = 0; i < 2; i++) {
+    const cur = await hidGet();
+    const out = fn(cur.list);
+    const sl = await seal(VPW, JSON.stringify(cur.list));
+    const r = await api('PUT', Object.assign({ message: msg, content: enc64(JSON.stringify(Object.assign({ v: 1 }, sl), null, 1)) }, cur.sha ? { sha: cur.sha } : {}), HF);
+    if (r.ok) { HID = cur.list; return out; }
+    if (r.status !== 409 && r.status !== 422) throw new Error('No se pudo guardar (error ' + r.status + ')');
+  }
+  throw new Error('Otro cambio llegó a la vez. Vuelve a intentarlo.');
+}
 const enc64 = s => btoa(unescape(encodeURIComponent(s))), dec64 = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
 
 /* Guarda aplicando el cambio sobre la versión más reciente de GitHub, para no pisar lo publicado desde otro dispositivo. */
@@ -91,7 +116,7 @@ async function logout(msg) {
   if (ED) { clearTimeout(localT); saveLocal(); }
   const e = ED; ED = null;
   if (e && e.remoteDirty) { try { await flush(e); } catch (x) {} }
-  cfg.token = '';
+  cfg.token = ''; VPW = ''; HID = null;
   toast(msg || 'Sesión cerrada');
   nav('#/');
 }
@@ -144,7 +169,10 @@ function desk() {
   const when = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
   return `<section class="form"><a class="back" href="#/">Volver al blog</a><h1>Escritorio</h1>${tools()}<h2 class="sub">Borradores</h2>` +
     (ds.length ? `<ul class="drafts">${ds.map(([k, d]) => `<li><a href="#/borrador/${encodeURIComponent(k.slice(2))}"><b>${esc(d.title || 'Documento sin título')}</b><span>${words(d.text)} palabras · editado ${when(d.updated)}</span></a><button class="btn ghost" type="button" data-deldraft="${esc(k)}">Descartar</button></li>`).join('')}</ul>`
-      : '<p class="hint">No hay borradores. Lo que empieces a escribir se guarda aquí solo, en este dispositivo, hasta que lo publiques.</p>') + `</section>`;
+      : '<p class="hint">No hay borradores. Lo que empieces a escribir se guarda aquí solo, en este dispositivo, hasta que lo publiques.</p>') +
+    `<h2 class="sub">Textos ocultos</h2>` +
+    (HID && HID.length ? `<ul class="drafts">${HID.map(p => `<li><a href="#/oculto/${encodeURIComponent(p.id)}"><b>${esc(p.title || 'Sin título')}</b><span>${words(p.body.join(' '))} palabras · no aparece en el blog</span></a></li>`).join('')}</ul>`
+      : '<p class="hint">Aquí aparecen los textos que ocultes del blog. Solo los ves tú.</p>') + `</section>`;
 }
 function settings() {
   const f = (n, l, v) => `<label>${l}<input name="${n}" value="${esc(v)}"></label>`;
@@ -160,7 +188,7 @@ let ED = null, syncT = 0, localT = 0, syncing = false, menuBtn = null;
 const ZOOMS = [75, 90, 100, 125, 150];
 let zoom = +(localStorage.getItem('gd-zoom') || 100); if (!ZOOMS.includes(zoom)) zoom = 100;
 const MENUS = {
-  archivo: { label: 'Archivo', items: [['Nuevo texto', 'new'], ['Borradores', 'desk'], ['—'], ['Publicar', 'publish'], ['Eliminar', 'delete'], ['—'], ['Volver al blog', 'home']] },
+  archivo: { label: 'Archivo', items: [['Nuevo texto', 'new'], ['Borradores', 'desk'], ['—'], ['Publicar', 'publish'], ['Ocultar del blog', 'hide'], ['Mostrar en el blog', 'unhide'], ['Eliminar', 'delete'], ['—'], ['Volver al blog', 'home']] },
   editar: { label: 'Editar', items: [['Deshacer', 'undo', 'Ctrl+Z'], ['Rehacer', 'redo', 'Ctrl+Y'], ['—'], ['Seleccionar todo', 'all', 'Ctrl+A']] },
   ver: { label: 'Ver', items: [['Ampliar', 'zin'], ['Reducir', 'zout'], ['Pantalla completa', 'full']] },
   insertar: { label: 'Insertar', items: [['Fecha de hoy', 'date'], ['Separador * * *', 'sep']] },
@@ -172,7 +200,7 @@ function openEditor(kind, key) {
     const d = getDrafts()['n:' + key]; if (!d) return null;
     return { kind, key, title: d.title || '', cat: d.cat || DB.cats[0] || '', date: d.date || today(), excerpt: d.excerpt || '', text: d.text || '', remoteDirty: false };
   }
-  const p = DB.posts.find(x => x.id === key); if (!p) return null;
+  const p = (kind === 'hidden' ? (HID || []) : DB.posts).find(x => x.id === key); if (!p) return null;
   const e = { kind, key, title: p.title, cat: p.cat, date: p.date, excerpt: p.excerpt || '', text: p.body.join('\n\n'), remoteDirty: false };
   const loc = getDrafts()['p:' + key];
   if (loc && ['title', 'cat', 'date', 'excerpt', 'text'].some(f => loc[f] !== e[f])) { Object.assign(e, { title: loc.title, cat: loc.cat, date: loc.date, excerpt: loc.excerpt, text: loc.text }); e.remoteDirty = true; }
@@ -187,10 +215,10 @@ function editorView(e) {
  <div class="gd-top">
   <a class="gd-logo" href="${ADMIN}" title="Escritorio" aria-label="Escritorio">${LOGO}</a>
   <div class="gd-head">
-   <div class="gd-row"><input class="gd-title" id="ed-title" value="${esc(e.title)}" placeholder="Documento sin título" aria-label="Título del texto" maxlength="160" autocomplete="off"><span class="gd-chip">${pub ? 'Publicado' : 'Borrador'}</span><span class="gd-status" id="ed-status" role="status"></span></div>
+   <div class="gd-row"><input class="gd-title" id="ed-title" value="${esc(e.title)}" placeholder="Documento sin título" aria-label="Título del texto" maxlength="160" autocomplete="off"><span class="gd-chip">${e.kind === 'hidden' ? 'Oculto' : pub ? 'Publicado' : 'Borrador'}</span><span class="gd-status" id="ed-status" role="status"></span></div>
    <div class="gd-menu" role="menubar">${Object.keys(MENUS).map(m => `<button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu="${m}">${MENUS[m].label}</button>`).join('')}</div>
   </div>
-  <div class="gd-right"><button type="button" class="gd-share" data-act="publish">${ICON.lock}<span>${pub ? 'Publicar cambios' : 'Publicar'}</span></button><button type="button" class="gd-avatar" data-out title="Cerrar sesión" aria-label="Cerrar sesión">${esc((DB.brand || '6').charAt(0))}</button></div>
+  <div class="gd-right"><button type="button" class="gd-share" data-act="${e.kind === 'hidden' ? 'unhide' : 'publish'}">${ICON.lock}<span>${e.kind === 'hidden' ? 'Mostrar en el blog' : pub ? 'Publicar cambios' : 'Publicar'}</span></button><button type="button" class="gd-avatar" data-out title="Cerrar sesión" aria-label="Cerrar sesión">${esc((DB.brand || '6').charAt(0))}</button></div>
  </div>
  <div class="gd-tools" role="toolbar" aria-label="Herramientas">
   ${ib('undo', ICON.undo, 'Deshacer (Ctrl+Z)')}${ib('redo', ICON.redo, 'Rehacer (Ctrl+Y)')}<span class="gd-sep"></span>
@@ -236,7 +264,7 @@ function onEdit() {
   ED.title = $('#ed-title').value; ED.excerpt = $('#ed-excerpt').value; ED.text = $('#ed-body').value;
   ED.cat = $('#ed-cat').value; ED.date = $('#ed-date').value || today();
   status('saving'); clearTimeout(localT); localT = setTimeout(saveLocal, 600);
-  if (ED.kind === 'post') { ED.remoteDirty = true; clearTimeout(syncT); syncT = setTimeout(() => flush(ED), SYNC_MS); }
+  if (ED.kind !== 'draft') { ED.remoteDirty = true; clearTimeout(syncT); syncT = setTimeout(() => flush(ED), SYNC_MS); }
   autosize(); counts();
   document.title = (ED.title || 'Documento sin título') + ' · Escritorio';
 }
@@ -247,17 +275,17 @@ function saveLocal() {
 }
 /* Sube los cambios de un texto ya publicado */
 async function flush(e) {
-  if (!e || e.kind !== 'post' || !e.remoteDirty || !isAdmin()) return;
+  if (!e || e.moving || e.kind === 'draft' || !e.remoteDirty || !isAdmin()) return;
   if (syncing) { clearTimeout(syncT); syncT = setTimeout(() => flush(e), 1500); return; }
   clearTimeout(syncT);
   const snap = { title: e.title, cat: e.cat, date: e.date, excerpt: e.excerpt, text: e.text };
   if (!paras(snap.text).length) { if (ED === e) status('empty'); return; }
   syncing = true; if (ED === e) status('sync');
   try {
-    await save(() => {
-      let p = DB.posts.find(x => x.id === e.key); if (!p) { p = { id: e.key }; DB.posts.push(p); }
-      Object.assign(p, { title: snap.title.trim() || 'Sin título', cat: snap.cat, date: snap.date, excerpt: snap.excerpt.trim(), body: paras(snap.text) });
-    }, 'Autoguardado: ' + (snap.title.trim() || e.key));
+    const apply = p => Object.assign(p, { title: snap.title.trim() || 'Sin título', cat: snap.cat, date: snap.date, excerpt: snap.excerpt.trim(), body: paras(snap.text) });
+    const msg = e.kind === 'hidden' ? 'Actualizar datos' : 'Autoguardado: ' + (snap.title.trim() || e.key);
+    if (e.kind === 'hidden') await hidSave(l => { const p = l.find(x => x.id === e.key); if (!p) throw new Error('Este texto ya no está en ocultos'); apply(p); }, msg);
+    else await save(() => { const p = DB.posts.find(x => x.id === e.key); if (!p) throw new Error('Este texto ya no está publicado (se ocultó o se borró)'); apply(p); }, msg);
     const same = ['title', 'cat', 'date', 'excerpt', 'text'].every(f => e[f] === snap[f]);
     if (same) { e.remoteDirty = false; delDraft('p:' + e.key); }
     e.fails = 0;
@@ -273,6 +301,7 @@ async function flush(e) {
 }
 async function publish() {
   const e = ED; if (!e) return;
+  if (e.kind === 'hidden') return unhide();
   clearTimeout(localT); saveLocal();
   if (e.kind === 'post') { e.remoteDirty = true; await flush(e); return; }
   if (!e.title.trim()) { toast('Ponle un título antes de publicar'); $('#ed-title').focus(); return; }
@@ -297,9 +326,53 @@ async function remove() {
     if (!confirm('¿Descartar este borrador? No se puede deshacer.')) return;
     ED = null; delDraft('n:' + e.key); nav(ADMIN); return;
   }
+  if (e.kind === 'hidden') {
+    if (!confirm('¿Eliminar «' + (e.title || e.key) + '» para siempre? No se puede deshacer.')) return;
+    clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
+    try { await hidSave(l => { const i = l.findIndex(x => x.id === e.key); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos'); ED = null; delDraft('p:' + e.key); nav(ADMIN); } catch (x) { toast(x.message); }
+    return;
+  }
   if (!confirm('¿Eliminar «' + (e.title || e.key) + '» de la web? No se puede deshacer.')) return;
   clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
   try { await commit(() => { DB.posts = DB.posts.filter(x => x.id !== e.key); }, 'Eliminar: ' + (e.title || e.key)); ED = null; delDraft('p:' + e.key); nav('#/'); } catch (x) {}
+}
+/* Ocultar: primero se guarda una copia cifrada, luego se quita del blog. Si falla lo segundo, se deshace la copia. */
+async function hide() {
+  const e = ED; if (!e || e.kind !== 'post') return;
+  if (e.remoteDirty) { await flush(e); if (e.remoteDirty) { toast('Espera a que se publiquen los cambios antes de ocultarlo'); return; } }
+  const p = DB.posts.find(x => x.id === e.key); if (!p) return;
+  if (!confirm('¿Ocultar «' + p.title + '» del blog? Dejará de verse en la web y solo lo verás tú, en el escritorio.')) return;
+  const copy = JSON.parse(JSON.stringify(p));
+  clearTimeout(syncT); e.moving = true;
+  try {
+    await hidSave(l => { l.push(copy); }, 'Actualizar datos');
+  } catch (x) { e.moving = false; toast(x.message); return; }
+  try {
+    await commit(() => { DB.posts = DB.posts.filter(x => x.id !== copy.id); }, 'Actualizar textos');
+  } catch (x) {
+    try { await hidSave(l => { const i = l.findIndex(y => y.id === copy.id); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos'); } catch (y) {}
+    e.moving = false; return;
+  }
+  clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
+  ED = null; delDraft('p:' + copy.id);
+  toast('Oculto. Solo lo verás tú.');
+  nav('#/oculto/' + encodeURIComponent(copy.id));
+}
+/* Mostrar: primero vuelve al blog, luego se quita de los ocultos. */
+async function unhide() {
+  const e = ED; if (!e || e.kind !== 'hidden') return;
+  if (e.remoteDirty) { await flush(e); if (e.remoteDirty) { toast('Espera a que se guarden los cambios antes de mostrarlo'); return; } }
+  const p = (HID || []).find(x => x.id === e.key); if (!p) return;
+  if (DB.posts.some(x => x.id === p.id)) { toast('Ya hay un texto público con ese id'); return; }
+  const copy = JSON.parse(JSON.stringify(p));
+  clearTimeout(syncT); e.moving = true;
+  try { await commit(() => { DB.posts.push(copy); }, 'Mostrar en el blog: ' + copy.title); } catch (x) { e.moving = false; return; }
+  try { await hidSave(l => { const i = l.findIndex(y => y.id === copy.id); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos'); }
+  catch (x) { toast('Publicado, pero no se pudo quitar de ocultos: ' + x.message); }
+  clearTimeout(syncT); clearTimeout(localT); e.remoteDirty = false;
+  ED = null; delDraft('p:' + copy.id);
+  toast('Visible en el blog en 1 o 2 minutos.');
+  nav('#/post/' + encodeURIComponent(copy.id));
 }
 function insert(s) {
   const t = $('#ed-body'); t.focus();
@@ -337,7 +410,9 @@ function act(a) {
     case 'desk': nav(ADMIN); break;
     case 'home': nav('#/'); break;
     case 'publish': publish(); break;
-    case 'save': clearTimeout(localT); saveLocal(); if (ED.kind === 'post') { ED.remoteDirty = true; flush(ED); } break;
+    case 'hide': hide(); break;
+    case 'unhide': unhide(); break;
+    case 'save': clearTimeout(localT); saveLocal(); if (ED.kind !== 'draft') { ED.remoteDirty = true; flush(ED); } break;
     case 'delete': remove(); break;
   }
 }
@@ -345,8 +420,10 @@ function openMenu(btn) {
   const dd = $('#gd-dd'); if (!dd) return;
   if (menuBtn === btn) { closeMenu(); return; }
   closeMenu(); menuBtn = btn; btn.setAttribute('aria-expanded', 'true');
-  dd.innerHTML = MENUS[btn.dataset.menu].items.map(([l, a, k]) => l === '—' ? '<hr>' :
-    `<button type="button" role="menuitem" data-act="${a}"${a === 'delete' ? ' class="danger"' : ''}><span>${esc(a === 'delete' && ED && ED.kind === 'draft' ? 'Descartar borrador' : a === 'publish' && ED && ED.kind === 'post' ? 'Publicar cambios ahora' : l)}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('');
+  const kind = ED ? ED.kind : '';
+  const aplica = ([, a]) => !(a === 'publish' && kind === 'hidden') && !(a === 'hide' && kind !== 'post') && !(a === 'unhide' && kind !== 'hidden');
+  dd.innerHTML = MENUS[btn.dataset.menu].items.filter(i => i[0] === '—' || aplica(i)).map(([l, a, k]) => l === '—' ? '<hr>' :
+    `<button type="button" role="menuitem" data-act="${a}"${a === 'delete' ? ' class="danger"' : ''}><span>${esc(a === 'delete' && kind === 'draft' ? 'Descartar borrador' : a === 'publish' && kind === 'post' ? 'Publicar cambios ahora' : l)}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('');
   const r = btn.getBoundingClientRect();
   dd.style.left = Math.min(r.left, innerWidth - 250) + 'px'; dd.style.top = (r.bottom + 4) + 'px'; dd.hidden = false;
 }
@@ -365,14 +442,17 @@ function render() {
   clearTimeout(syncT); clearTimeout(localT); closeMenu();
   ED = null;
   let v = null, sky = 'stars', title = baseTitle;
-  const ed = h.startsWith('#/borrador/') || h.startsWith('#/editar/');
+  const ed = /^#\/(borrador|editar|oculto)\//.test(h);
   if (h.startsWith('#/post/')) { const id = decodeURIComponent(h.slice(7)); v = postView(id); const p = DB.posts.find(x => x.id === id); if (p) title = p.title + ' · ' + DB.brand; }
   else if (h === '#/sobre') v = about();
   else if (h === ADMIN) v = isAdmin() ? desk() : login();
   else if (h === '#/ajustes' || h === '#/nuevo') v = isAdmin() ? settings() : login();
   else if (ed) {
     if (!isAdmin()) v = login();
-    else { const d = h.startsWith('#/borrador/'); ED = openEditor(d ? 'draft' : 'post', decodeURIComponent(h.slice(d ? 11 : 9))); v = ED ? editorView(ED) : desk(); }
+    else {
+      const kind = h.startsWith('#/borrador/') ? 'draft' : h.startsWith('#/oculto/') ? 'hidden' : 'post';
+      ED = openEditor(kind, decodeURIComponent(h.slice(kind === 'draft' ? 11 : 9))); v = ED ? editorView(ED) : desk();
+    }
   }
   if (v == null) { v = home(); sky = 'full'; }
   if (ED) { sky = 'off'; title = (ED.title || 'Documento sin título') + ' · Escritorio'; }
@@ -396,7 +476,7 @@ function go() {
   if (ED) { clearTimeout(localT); saveLocal(); if (ED.remoteDirty) flush(ED); }
   if (busy) return;
   const h = location.hash || '#/';
-  if (reduce || ED || /^#\/(borrador|editar|nuevo)/.test(h)) { render(); scrollTo(0, 0); return; }
+  if (reduce || ED || /^#\/(borrador|editar|oculto|nuevo)/.test(h)) { render(); scrollTo(0, 0); return; }
   busy = true; curtain.className = 'curtain cover';
   setTimeout(() => {
     render(); scrollTo(0, 0); curtain.className = 'curtain leave';
@@ -468,6 +548,7 @@ view.addEventListener('submit', async e => {
       if (v) {
         let token; try { token = await unseal(pw, v); } catch (x) { throw new Error('Contraseña incorrecta'); }
         cfg = { repo: v.repo, token };
+        VPW = pw;
       } else {
         const repo = String(fd.get('repo') || cfg.repo).trim(), token = String(fd.get('token')).trim();
         if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('Revisa el nombre del repositorio en Opciones avanzadas.');
@@ -478,10 +559,12 @@ view.addEventListener('submit', async e => {
         const sl = await seal(pw, token);
         try { localStorage.setItem('vault', JSON.stringify(Object.assign({ repo }, sl))); } catch (x) {}
         cfg = { repo, token };
+        VPW = pw;
       }
       lastAct = Date.now();
+      try { HID = (await hidGet()).list; } catch (x) { HID = []; toast(x.message); }
       toast('Sesión iniciada');
-      if (/^#\/(borrador|editar|ajustes|nuevo|escritorio)/.test(location.hash)) render(); else nav(ADMIN);
+      if (/^#\/(borrador|editar|oculto|ajustes|nuevo|escritorio)/.test(location.hash)) render(); else nav(ADMIN);
     } else if (f.id === 'sf') {
       const rows = [...f.querySelectorAll('.cat input')].map(i => ({ o: i.dataset.o, n: i.value.trim() })).filter(r => r.n);
       await commit(() => {
