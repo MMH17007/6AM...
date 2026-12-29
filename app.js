@@ -252,7 +252,8 @@ function status(k) {
   el.innerHTML = S[0] + '<span>' + S[1] + '</span>';
   el.title = S[1];
 }
-function autosize() { const t = $('#ed-body'); if (!t) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+/* Para medir, la caja se encoge un instante: se fija la altura de la hoja para que la página no encoja y salte el scroll. */
+function autosize() { const t = $('#ed-body'); if (!t) return; const page = t.parentNode; page.style.minHeight = page.offsetHeight + 'px'; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; page.style.minHeight = ''; }
 function counts() { const w = $('#ed-words'); if (w && ED) w.textContent = words(ED.text) + ' palabras'; }
 function bindEditor() {
   autosize(); counts();
