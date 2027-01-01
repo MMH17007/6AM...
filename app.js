@@ -1,6 +1,6 @@
 /* 6AM… — portada, textos y modo autor. Sin dependencias.
    Los textos viven en posts.json. El modo autor guarda en GitHub con un token cifrado con tu contraseña.
-   Borradores: se guardan solos en este dispositivo hasta que pulsas Publicar. */
+   Borradores: se guardan solos y se sincronizan cifrados entre dispositivos hasta que pulsas Publicar. */
 (function () {
 'use strict';
 
@@ -116,7 +116,8 @@ async function logout(msg) {
   if (ED) { clearTimeout(localT); saveLocal(); }
   const e = ED; ED = null;
   if (e && e.remoteDirty) { try { await flush(e); } catch (x) {} }
-  cfg.token = ''; VPW = ''; HID = null;
+  await syncDrafts();
+  cfg.token = ''; VPW = ''; HID = null; clearTimeout(draftT);
   toast(msg || 'Sesión cerrada');
   nav('#/');
 }
@@ -125,8 +126,86 @@ async function logout(msg) {
 const getDrafts = () => { try { return JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) { return {}; } };
 const setDrafts = d => { try { localStorage.setItem(DK, JSON.stringify(d)); } catch (e) { toast('No hay espacio para guardar el borrador en este dispositivo'); } };
 const putDraft = (k, v) => { const d = getDrafts(); d[k] = v; setDrafts(d); };
-const delDraft = k => { const d = getDrafts(); delete d[k]; setDrafts(d); };
-const newDrafts = () => Object.entries(getDrafts()).filter(([k]) => k.startsWith('n:')).sort((a, b) => b[1].updated - a[1].updated);
+const delDraft = k => { const d = getDrafts(); if (k.startsWith('n:')) { d[k] = { deleted: true, updated: Date.now(), base: d[k] && d[k].base }; setDrafts(d); queueDrafts(1000); } else { delete d[k]; setDrafts(d); } };
+const newDrafts = () => Object.entries(getDrafts()).filter(([k, v]) => k.startsWith('n:') && !v.deleted).sort((a, b) => b[1].updated - a[1].updated);
+
+/* Los borradores nuevos se comparten entre dispositivos en borradores.json, cifrados con la contraseña (como los ocultos).
+   "base" es la versión que este dispositivo vio sincronizada: sirve para saber quién ha cambiado qué. */
+const BF = 'borradores.json', FIELDS = ['title', 'cat', 'date', 'excerpt', 'text'];
+const sameDraft = (a, b) => !!a.deleted === !!b.deleted && FIELDS.every(f => (a[f] || '') === (b[f] || ''));
+const blank = d => !d.deleted && !String(d.title || '').trim() && !String(d.text || '').trim() && !String(d.excerpt || '').trim();
+let draftT = 0, draftJob = null, draftAgain = false;
+function queueDrafts(ms) { clearTimeout(draftT); draftT = setTimeout(syncDrafts, ms == null ? SYNC_MS : ms); }
+function syncDrafts() {
+  clearTimeout(draftT);
+  if (!isAdmin() || !VPW) return Promise.resolve();
+  if (draftJob) { draftAgain = true; return draftJob; }
+  return (draftJob = doSync().finally(() => { draftJob = null; if (draftAgain) { draftAgain = false; queueDrafts(1000); } }));
+}
+function mergeDrafts(remote) {
+  const local = getDrafts(), out = Object.assign({}, remote);
+  Object.keys(local).filter(k => k.startsWith('n:')).forEach(k => {
+    const l = local[k], r = remote[k], { base, ...mine } = l;
+    if (blank(l) && !r) return;
+    if (!r) { out[k] = mine; return; }
+    if (r.updated === l.updated) return;
+    const localChanged = l.updated !== base, remoteChanged = r.updated !== base;
+    const winner = localChanged && (!remoteChanged || l.updated > r.updated) ? mine : r;
+    const loser = winner === mine ? r : mine;
+    out[k] = winner;
+    /* Se escribió en dos sitios a la vez: no se pierde ninguna versión */
+    if (localChanged && remoteChanged && !loser.deleted && !blank(loser) && !sameDraft(winner, loser))
+      out['n:' + Math.random().toString(36).slice(2, 10)] = Object.assign({}, loser, { title: (loser.title || 'Sin título') + ' (otra versión)' });
+  });
+  return out;
+}
+async function doSync() {
+  const pw = VPW;
+  try {
+    for (let i = 0; i < 3; i++) {
+      const res = await api('GET', null, BF);
+      let sha = null, remote = {};
+      if (res.ok) {
+        const j = await res.json(); sha = j.sha;
+        try { remote = JSON.parse(await unseal(pw, JSON.parse(dec64(j.content)))); }
+        catch (x) { throw new Error('No se pudieron abrir los borradores: usa la misma contraseña en todos tus dispositivos'); }
+      } else if (res.status !== 404) throw new Error('No se pudieron sincronizar los borradores (error ' + res.status + ')');
+      if (!isAdmin()) return;
+      if (ED && ED.kind === 'draft') { clearTimeout(localT); saveLocal(); }
+      const merged = mergeDrafts(remote);
+      const changed = Object.keys(merged).some(k => !remote[k] || remote[k].updated !== merged[k].updated);
+      if (changed) {
+        const sl = await seal(pw, JSON.stringify(merged));
+        /* [skip ci]: guardar un borrador no vuelve a publicar la web */
+        const put = await api('PUT', Object.assign({ message: 'Borradores [skip ci]', content: enc64(JSON.stringify(Object.assign({ v: 1 }, sl))) }, sha ? { sha } : {}), BF);
+        if (put.status === 409 || put.status === 422) continue;
+        if (!put.ok) throw new Error('No se pudieron sincronizar los borradores (error ' + put.status + ')');
+      }
+      applyDrafts(merged);
+      return;
+    }
+    throw new Error('No se pudieron sincronizar los borradores. Se reintentará.');
+  } catch (err) {
+    if (ED && ED.kind === 'draft') status('error');
+    toast(err.message); queueDrafts(60000);
+  }
+}
+function applyDrafts(merged) {
+  if (ED && ED.kind === 'draft') { clearTimeout(localT); saveLocal(); }
+  const local = getDrafts(); let pending = false, moved = false;
+  Object.entries(merged).forEach(([k, m]) => {
+    const l = local[k];
+    if (l && l.updated !== m.updated && l.updated !== l.base && l.updated > m.updated) { pending = true; return; } /* escrito mientras se subía */
+    if (!l || l.updated !== m.updated) moved = true;
+    local[k] = Object.assign({}, m, { base: m.updated });
+  });
+  setDrafts(local);
+  if (pending) queueDrafts();
+  if (ED && ED.kind === 'draft') {
+    const d = local['n:' + ED.key];
+    if (d && !sameDraft(d, ED)) { ED = null; render(); } else if (!pending) status('done');
+  } else if (moved && !ED && (shown === ADMIN || shown === '#/')) render();
+}
 
 let tt; function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 4500); }
 const nav = h => { if ((location.hash || '#/') === h) render(); else location.hash = h; };
@@ -171,7 +250,7 @@ function desk() {
   const when = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
   return `<section class="form"><a class="back" href="#/">Volver al blog</a><h1>Escritorio</h1>${tools()}<h2 class="sub">Borradores</h2>` +
     (ds.length ? `<ul class="drafts">${ds.map(([k, d]) => `<li><a href="#/borrador/${encodeURIComponent(k.slice(2))}"><b>${esc(d.title || 'Documento sin título')}</b><span>${words(d.text)} palabras · editado ${when(d.updated)}</span></a><button class="btn ghost" type="button" data-deldraft="${esc(k)}">Descartar</button></li>`).join('')}</ul>`
-      : '<p class="hint">No hay borradores. Lo que empieces a escribir se guarda aquí solo, en este dispositivo, hasta que lo publiques.</p>') +
+      : '<p class="hint">No hay borradores. Lo que empieces a escribir se guarda solo y lo verás en todos tus dispositivos hasta que lo publiques.</p>') +
     `<h2 class="sub">Textos ocultos</h2>` +
     (HID && HID.length ? `<ul class="drafts">${HID.map(p => `<li><a href="#/oculto/${encodeURIComponent(p.id)}"><b>${esc(p.title || 'Sin título')}</b><span>${words(p.body.join(' '))} palabras · no aparece en el blog</span></a>${eyeBtn(p.id, true)}</li>`).join('')}</ul>`
       : '<p class="hint">Aquí aparecen los textos que ocultes del blog. Solo los ves tú.</p>') + `</section>`;
@@ -199,7 +278,7 @@ const MENUS = {
 
 function openEditor(kind, key) {
   if (kind === 'draft') {
-    const d = getDrafts()['n:' + key]; if (!d) return null;
+    const d = getDrafts()['n:' + key]; if (!d || d.deleted) return null;
     return { kind, key, title: d.title || '', cat: d.cat || DB.cats[0] || '', date: d.date || today(), excerpt: d.excerpt || '', text: d.text || '', remoteDirty: false };
   }
   const p = (kind === 'hidden' ? (HID || []) : DB.posts).find(x => x.id === key); if (!p) return null;
@@ -245,7 +324,7 @@ function status(k) {
     local: [ICON.device, 'Guardado en este dispositivo'],
     pending: [ICON.device, 'Guardado en este dispositivo · se publicará al dejar de escribir'],
     sync: [ICON.sync, 'Publicando cambios…'],
-    done: [ICON.cloud, 'Todos los cambios están publicados'],
+    done: [ICON.cloud, ED && ED.kind === 'draft' ? 'Guardado en todos tus dispositivos' : 'Todos los cambios están publicados'],
     empty: [ICON.device, 'Guardado en este dispositivo · el texto está vacío, no se publica'],
     error: [ICON.device, 'Sin conexión con GitHub: guardado en este dispositivo']
   }[k];
@@ -257,7 +336,8 @@ function autosize() { const t = $('#ed-body'); if (!t) return; const page = t.pa
 function counts() { const w = $('#ed-words'); if (w && ED) w.textContent = words(ED.text) + ' palabras'; }
 function bindEditor() {
   autosize(); counts();
-  status(ED.kind === 'draft' ? 'local' : ED.remoteDirty ? 'pending' : 'done');
+  const d = ED.kind === 'draft' && getDrafts()['n:' + ED.key];
+  status(d ? (d.updated === d.base ? 'done' : 'local') : ED.remoteDirty ? 'pending' : 'done');
   if (ED.remoteDirty) { clearTimeout(syncT); syncT = setTimeout(() => flush(ED), SYNC_MS); }
   const t = $('#ed-body');
   if (ED.kind === 'draft' && !ED.title) $('#ed-title').focus(); else { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
@@ -273,8 +353,13 @@ function onEdit() {
 }
 function saveLocal() {
   if (!ED) return;
-  putDraft((ED.kind === 'draft' ? 'n:' : 'p:') + ED.key, { title: ED.title, cat: ED.cat, date: ED.date, excerpt: ED.excerpt, text: ED.text, updated: Date.now() });
-  status(ED.kind === 'draft' ? 'local' : syncing ? 'sync' : ED.remoteDirty ? 'pending' : 'done');
+  const draft = ED.kind === 'draft', k = (draft ? 'n:' : 'p:') + ED.key, old = getDrafts()[k];
+  const now = { title: ED.title, cat: ED.cat, date: ED.date, excerpt: ED.excerpt, text: ED.text };
+  if (draft && (!old || old.deleted || sameDraft(old, now))) return;
+  if (!draft && !ED.remoteDirty) return;
+  putDraft(k, Object.assign(now, { updated: Date.now(), base: old && old.base }));
+  if (draft) queueDrafts();
+  status(draft ? 'local' : syncing ? 'sync' : ED.remoteDirty ? 'pending' : 'done');
 }
 /* Sube los cambios de un texto ya publicado */
 async function flush(e) {
@@ -483,6 +568,7 @@ function render() {
 }
 function go() {
   if (ED) { clearTimeout(localT); saveLocal(); if (ED.remoteDirty) flush(ED); }
+  if (location.hash === ADMIN) syncDrafts();
   if (busy) return;
   const h = location.hash || '#/';
   if (reduce || ED || /^#\/(borrador|editar|oculto|nuevo)/.test(h)) { render(); scrollTo(0, 0); return; }
@@ -494,6 +580,10 @@ function go() {
 }
 addEventListener('hashchange', go);
 addEventListener('pagehide', () => { if (ED) { clearTimeout(localT); saveLocal(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && ED) { clearTimeout(localT); saveLocal(); }
+  syncDrafts();
+});
 
 /* ───────── Acciones ───────── */
 view.addEventListener('click', e => {
@@ -575,6 +665,7 @@ view.addEventListener('submit', async e => {
       try { await fresh(); } catch (x) {}
       try { HID = (await hidGet()).list; } catch (x) { HID = []; toast(x.message); }
       toast('Sesión iniciada');
+      await syncDrafts();
       if (/^#\/(borrador|editar|oculto|ajustes|nuevo|escritorio)/.test(location.hash)) render(); else nav(ADMIN);
     } else if (f.id === 'sf') {
       const rows = [...f.querySelectorAll('.cat input')].map(i => ({ o: i.dataset.o, n: i.value.trim() })).filter(r => r.n);
