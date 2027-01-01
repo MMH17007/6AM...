@@ -15,7 +15,7 @@ const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const DEFAULT = { brand: '6AM...', h1: '', h2: '', sub: '', cats: [], about: [], posts: [] };
 const baseTitle = document.title;
-let DB = JSON.parse(JSON.stringify(DEFAULT)), filter = 'Todo', shown = null, busy = false;
+let query = '', DB = JSON.parse(JSON.stringify(DEFAULT)), filter = 'Todo', shown = null, busy = false;
 $('#yr').textContent = new Date().getFullYear();
 
 /* Texto de un párrafo: **negrita**, *cursiva*, saltos de línea y el separador * * * */
@@ -126,7 +126,7 @@ async function logout(msg) {
 const getDrafts = () => { try { return JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) { return {}; } };
 const setDrafts = d => { try { localStorage.setItem(DK, JSON.stringify(d)); } catch (e) { toast('No hay espacio para guardar el borrador en este dispositivo'); } };
 const putDraft = (k, v) => { const d = getDrafts(); d[k] = v; setDrafts(d); };
-const delDraft = k => { const d = getDrafts(); if (k.startsWith('n:')) { d[k] = { deleted: true, updated: Date.now(), base: d[k] && d[k].base }; setDrafts(d); queueDrafts(1000); } else { delete d[k]; setDrafts(d); } };
+const delDraft = k => { const d = getDrafts(); d[k] = { deleted: true, updated: Date.now(), base: d[k] && d[k].base }; setDrafts(d); queueDrafts(1000); };
 const newDrafts = () => Object.entries(getDrafts()).filter(([k, v]) => k.startsWith('n:') && !v.deleted).sort((a, b) => b[1].updated - a[1].updated);
 
 /* Los borradores nuevos se comparten entre dispositivos en borradores.json, cifrados con la contraseña (como los ocultos).
@@ -144,7 +144,7 @@ function syncDrafts() {
 }
 function mergeDrafts(remote) {
   const local = getDrafts(), out = Object.assign({}, remote);
-  Object.keys(local).filter(k => k.startsWith('n:')).forEach(k => {
+  Object.keys(local).filter(k => /^[np]:/.test(k)).forEach(k => {
     const l = local[k], r = remote[k], { base, ...mine } = l;
     if (blank(l) && !r) return;
     if (!r) { out[k] = mine; return; }
@@ -171,7 +171,7 @@ async function doSync() {
         catch (x) { throw new Error('No se pudieron abrir los borradores: usa la misma contraseña en todos tus dispositivos'); }
       } else if (res.status !== 404) throw new Error('No se pudieron sincronizar los borradores (error ' + res.status + ')');
       if (!isAdmin()) return;
-      if (ED && ED.kind === 'draft') { clearTimeout(localT); saveLocal(); }
+      if (ED) { clearTimeout(localT); saveLocal(); }
       const merged = mergeDrafts(remote);
       const changed = Object.keys(merged).some(k => !remote[k] || remote[k].updated !== merged[k].updated);
       if (changed) {
@@ -181,29 +181,32 @@ async function doSync() {
         if (put.status === 409 || put.status === 422) continue;
         if (!put.ok) throw new Error('No se pudieron sincronizar los borradores (error ' + put.status + ')');
       }
+      /* Si otro dispositivo publicó un texto, se trae la versión nueva */
+      const now = getDrafts();
+      if (Object.keys(merged).some(k => k.startsWith('p:') && merged[k].deleted && (!now[k] || now[k].updated !== merged[k].updated))) await fresh();
       applyDrafts(merged);
       return;
     }
     throw new Error('No se pudieron sincronizar los borradores. Se reintentará.');
   } catch (err) {
-    if (ED && ED.kind === 'draft') status('error');
+    if (ED) status('error');
     toast(err.message); queueDrafts(60000);
   }
 }
 function applyDrafts(merged) {
-  if (ED && ED.kind === 'draft') { clearTimeout(localT); saveLocal(); }
-  const local = getDrafts(); let pending = false, moved = false;
+  if (ED) { clearTimeout(localT); saveLocal(); }
+  const local = getDrafts(); let pending = false, moved = false, mine = false;
+  const edKey = ED && (ED.kind === 'draft' ? 'n:' : 'p:') + ED.key;
   Object.entries(merged).forEach(([k, m]) => {
     const l = local[k];
     if (l && l.updated !== m.updated && l.updated !== l.base && l.updated > m.updated) { pending = true; return; } /* escrito mientras se subía */
-    if (!l || l.updated !== m.updated) moved = true;
+    if (!l || l.updated !== m.updated) { moved = true; if (k === edKey) mine = true; }
     local[k] = Object.assign({}, m, { base: m.updated });
   });
   setDrafts(local);
   if (pending) queueDrafts();
-  if (ED && ED.kind === 'draft') {
-    const d = local['n:' + ED.key];
-    if (d && !sameDraft(d, ED)) { ED = null; render(); } else if (!pending) status('done');
+  if (ED) {
+    if (mine) { ED = null; render(); } else if (ED.kind === 'draft' && !pending) status('done');
   } else if (moved && !ED && (shown === ADMIN || shown === '#/')) render();
 }
 
@@ -217,22 +220,25 @@ async function load() {
 function tools() {
   if (!isAdmin()) return '';
   const n = newDrafts().length;
-  return `<div class="tools"><a class="btn" href="#/nuevo">Nuevo texto</a><a class="btn ghost" href="${ADMIN}">Borradores${n ? ' (' + n + ')' : ''}</a><a class="btn ghost" href="#/ajustes">Pestañas y textos</a><button class="btn ghost" data-out>Cerrar sesión</button></div>`;
+  return `<div class="tools"><a class="btn" href="#/nuevo">Nuevo texto</a><a class="btn ghost" href="${ADMIN}">Borradores${n ? ' (' + n + ')' : ''}</a><a class="btn ghost" href="#/ajustes">Pestañas y textos</a><button class="btn ghost" type="button" data-act="backup">Copia de seguridad</button><button class="btn ghost" data-out>Cerrar sesión</button></div>`;
 }
 const editLink = (id, oculto) => isAdmin() ? `<div class="adm">${eyeBtn(id, oculto)}<a class="edit" href="#/${oculto ? 'oculto' : 'editar'}/${encodeURIComponent(id)}">Editar</a></div>` : '';
 /* El administrador ve también los ocultos, mezclados por fecha. */
 const allPosts = () => isAdmin() && HID ? [...DB.posts.filter(p => !HID.some(h => h.id === p.id)), ...HID].sort((a, b) => b.date.localeCompare(a.date)) : DB.posts;
 function row(p) { const o = isAdmin() && (HID || []).some(x => x.id === p.id); return `<li${o ? ' class="off"' : ''}><a class="row" href="#/${o ? 'oculto' : 'post'}/${encodeURIComponent(p.id)}"><div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span>${o ? '<span>Oculto</span>' : ''}</div><div><h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}</p></div></a>${editLink(p.id, o)}</li>`; }
-function listHTML() { return allPosts().filter(p => filter === 'Todo' || p.cat === filter).map(row).join('') || '<li class="row"><p>Todavía no hay textos en esta pestaña.</p></li>'; }
+const plainText = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f*]/g, '');
+const matches = p => plainText([p.title, p.excerpt, ...p.body].join(' ')).includes(plainText(query.trim()));
+function listHTML() { return allPosts().filter(p => (filter === 'Todo' || p.cat === filter) && matches(p)).map(row).join('') || `<li class="row"><p>${query.trim() ? 'No hay textos con esas palabras.' : 'Todavía no hay textos en esta pestaña.'}</p></li>`; }
 function home() {
   const cats = ['Todo', ...DB.cats]; if (!cats.includes(filter)) filter = 'Todo';
   return `${tools()}<section class="hero"><h1><span class="rv" style="--n:0"><span>${esc(DB.h1)}</span></span><span class="rv" style="--n:1"><span><em>${esc(DB.h2)}</em></span></span></h1><p>${esc(DB.sub)}</p><div class="intro-rule"></div></section>
-  <section aria-label="Textos"><div class="filters" role="group" aria-label="Filtrar por tipo">${cats.map(c => `<button data-f="${esc(c)}" aria-pressed="${c === filter}">${esc(c)}</button>`).join('')}</div><ul class="list" id="list">${listHTML()}</ul></section>`;
+  <section aria-label="Textos"><div class="filters" role="group" aria-label="Filtrar por tipo">${cats.map(c => `<button data-f="${esc(c)}" aria-pressed="${c === filter}">${esc(c)}</button>`).join('')}</div><input type="search" class="search" id="q" value="${esc(query)}" placeholder="Buscar un texto o una palabra" aria-label="Buscar"><ul class="list" id="list">${listHTML()}</ul></section>`;
 }
 function postView(id) {
   const i = DB.posts.findIndex(p => p.id === id); if (i < 0) return null;
-  const p = DB.posts[i], n = DB.posts[(i + 1) % DB.posts.length];
-  return `<article class="post"><a class="back" href="#/">Volver a todos los textos</a><button class="back share lnk" type="button" data-share="${esc(p.id)}">Compartir</button> ${isAdmin() ? `<a class="back share" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a> ${eyeBtn(p.id, false, 'vis back share')}` : ''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(rich).join('')}</div>${DB.posts.length > 1 ? `<div class="next"><small>Siguiente texto</small><a href="#/post/${encodeURIComponent(n.id)}">${esc(n.title)}</a></div>` : ''}</article>`;
+  const p = DB.posts[i], older = DB.posts[i + 1], newer = DB.posts[i - 1];
+  const link = (x, l) => x ? `<div><small>${l}</small><a href="#/post/${encodeURIComponent(x.id)}">${esc(x.title)}</a></div>` : '';
+  return `<article class="post" data-id="${esc(p.id)}"><a class="back" href="#/">Volver a todos los textos</a><button class="back share lnk" type="button" data-share="${esc(p.id)}">Compartir</button> ${isAdmin() ? `<a class="back share" href="#/editar/${encodeURIComponent(p.id)}">Editar este texto</a> ${eyeBtn(p.id, false, 'vis back share')}` : ''}<div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div><h1>${esc(p.title)}</h1><div class="body">${p.body.map(rich).join('')}</div>${DB.posts.length > 1 ? `<div class="next">${link(newer, 'Texto anterior')}${link(older, 'Siguiente texto')}</div>` : ''}</article>`;
 }
 const about = () => `<section class="about"><h1>Sobre este cuaderno</h1><div>${DB.about.map(t => `<p>${esc(t)}</p>`).join('')}</div></section>`;
 
@@ -248,13 +254,39 @@ function login() {
 function desk() {
   const ds = newDrafts();
   const when = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
-  return `<section class="form"><a class="back" href="#/">Volver al blog</a><h1>Escritorio</h1>${tools()}<h2 class="sub">Borradores</h2>` +
+  return `<section class="form"><a class="back" href="#/">Volver al blog</a><h1>Escritorio</h1>${tools()}${pendingHTML()}<h2 class="sub">Borradores</h2>` +
     (ds.length ? `<ul class="drafts">${ds.map(([k, d]) => `<li><a href="#/borrador/${encodeURIComponent(k.slice(2))}"><b>${esc(d.title || 'Documento sin título')}</b><span>${words(d.text)} palabras · editado ${when(d.updated)}</span></a><button class="btn ghost" type="button" data-deldraft="${esc(k)}">Descartar</button></li>`).join('')}</ul>`
       : '<p class="hint">No hay borradores. Lo que empieces a escribir se guarda solo y lo verás en todos tus dispositivos hasta que lo publiques.</p>') +
     `<h2 class="sub">Textos ocultos</h2>` +
     (HID && HID.length ? `<ul class="drafts">${HID.map(p => `<li><a href="#/oculto/${encodeURIComponent(p.id)}"><b>${esc(p.title || 'Sin título')}</b><span>${words(p.body.join(' '))} palabras · no aparece en el blog</span></a>${eyeBtn(p.id, true)}</li>`).join('')}</ul>`
       : '<p class="hint">Aquí aparecen los textos que ocultes del blog. Solo los ves tú.</p>') + `</section>`;
 }
+function pendingHTML() {
+  const d = getDrafts(), list = DB.posts.filter(p => d['p:' + p.id] && !d['p:' + p.id].deleted);
+  return list.length ? `<h2 class="sub">Cambios sin publicar</h2><ul class="drafts">${list.map(p => `<li><a href="#/editar/${encodeURIComponent(p.id)}"><b>${esc(d['p:' + p.id].title || p.title)}</b><span>Los lectores ven todavía la versión anterior</span></a></li>`).join('')}</ul>` : '';
+}
+async function backup() {
+  try {
+    HID = (await hidGet()).list; await fresh();
+  } catch (x) { toast('Copia no creada: ' + x.message); return; }
+  const one = (p, note) => `## ${p.title}\n\n_${[p.cat, p.date, note].filter(Boolean).join(' · ')}_\n\n${p.excerpt ? '> ' + p.excerpt + '\n\n' : ''}${p.body.join('\n\n')}\n`;
+  const out = ['# ' + DB.brand + ' · copia del ' + fmt(today()) + '\n',
+    ...DB.posts.map(p => one(p)), ...HID.map(p => one(p, 'Oculto')),
+    ...Object.entries(getDrafts()).filter(([, d]) => !d.deleted).map(([k, d]) => one({ title: d.title || 'Sin título', cat: d.cat, date: d.date, excerpt: d.excerpt, body: [d.text] }, k.startsWith('n:') ? 'Borrador' : 'Cambios sin publicar'))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'text/markdown;charset=utf-8' }));
+  a.download = '6AM copia ' + today() + '.md'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+/* Vista previa: el texto tal como lo verá el lector */
+function preview() {
+  if (!ED || $('#pv')) return;
+  const p = { body: paras(ED.text) }, d = document.createElement('div');
+  d.id = 'pv'; d.className = 'pv';
+  d.innerHTML = `<div class="wrap"><article class="post"><button type="button" class="btn pv-x" data-act="closepv">Volver a escribir</button><div class="meta"><b>${esc(ED.cat)}</b><span>${fmt(ED.date)}</span><span>${mins(p)}</span></div><h1>${esc(ED.title || 'Sin título')}</h1><div class="body">${p.body.map(rich).join('')}</div></article></div>`;
+  $('#gd').appendChild(d); document.activeElement.blur();
+}
+const closePreview = () => { const d = $('#pv'); if (d) d.remove(); };
 function settings() {
   const f = (n, l, v) => `<label>${l}<input name="${n}" value="${esc(v)}"></label>`;
   return `<section class="form"><a class="back" href="#/">Volver</a><h1>Pestañas y textos</h1><form id="sf">
@@ -269,9 +301,9 @@ let ED = null, syncT = 0, localT = 0, syncing = false, menuBtn = null;
 const ZOOMS = [75, 90, 100, 125, 150];
 let zoom = +(localStorage.getItem('gd-zoom') || 100); if (!ZOOMS.includes(zoom)) zoom = 100;
 const MENUS = {
-  archivo: { label: 'Archivo', items: [['Nuevo texto', 'new'], ['Borradores', 'desk'], ['—'], ['Publicar', 'publish'], ['Ocultar del blog', 'hide'], ['Mostrar en el blog', 'unhide'], ['Eliminar', 'delete'], ['—'], ['Volver al blog', 'home']] },
+  archivo: { label: 'Archivo', items: [['Nuevo texto', 'new'], ['Borradores', 'desk'], ['—'], ['Publicar', 'publish'], ['Descartar cambios', 'discard'], ['Ocultar del blog', 'hide'], ['Mostrar en el blog', 'unhide'], ['Eliminar', 'delete'], ['—'], ['Volver al blog', 'home']] },
   editar: { label: 'Editar', items: [['Deshacer', 'undo', 'Ctrl+Z'], ['Rehacer', 'redo', 'Ctrl+Y'], ['—'], ['Seleccionar todo', 'all', 'Ctrl+A']] },
-  ver: { label: 'Ver', items: [['Ampliar', 'zin'], ['Reducir', 'zout'], ['Pantalla completa', 'full']] },
+  ver: { label: 'Ver', items: [['Vista previa', 'preview'], ['Modo concentración', 'focus'], ['—'], ['Ampliar', 'zin'], ['Reducir', 'zout'], ['Pantalla completa', 'full']] },
   insertar: { label: 'Insertar', items: [['Fecha de hoy', 'date'], ['Separador * * *', 'sep']] },
   formato: { label: 'Formato', items: [['Negrita', 'bold', 'Ctrl+B'], ['Cursiva', 'italic', 'Ctrl+I'], ['Quitar formato', 'clear']] }
 };
@@ -283,8 +315,9 @@ function openEditor(kind, key) {
   }
   const p = (kind === 'hidden' ? (HID || []) : DB.posts).find(x => x.id === key); if (!p) return null;
   const e = { kind, key, title: p.title, cat: p.cat, date: p.date, excerpt: p.excerpt || '', text: p.body.join('\n\n'), remoteDirty: false };
+  e.orig = Object.fromEntries(FIELDS.map(f => [f, e[f]]));
   const loc = getDrafts()['p:' + key];
-  if (loc && ['title', 'cat', 'date', 'excerpt', 'text'].some(f => loc[f] !== e[f])) { Object.assign(e, { title: loc.title, cat: loc.cat, date: loc.date, excerpt: loc.excerpt, text: loc.text }); e.remoteDirty = true; }
+  if (loc && !loc.deleted && !sameDraft(loc, e)) { Object.assign(e, { title: loc.title, cat: loc.cat, date: loc.date, excerpt: loc.excerpt, text: loc.text }); e.remoteDirty = true; }
   return e;
 }
 function editorView(e) {
@@ -306,7 +339,8 @@ function editorView(e) {
   <select id="ed-zoom" aria-label="Zoom">${ZOOMS.map(z => `<option value="${z}"${z === zoom ? ' selected' : ''}>${z}%</option>`).join('')}</select><span class="gd-sep"></span>
   <select id="ed-cat" aria-label="Pestaña">${cats.map(c => `<option${c === e.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
   <input type="date" id="ed-date" value="${esc(e.date)}" aria-label="Fecha"><span class="gd-sep"></span>
-  ${ib('bold', ICON.bold, 'Negrita (Ctrl+B)')}${ib('italic', ICON.italic, 'Cursiva (Ctrl+I)')}${ib('sep', ICON.sep, 'Insertar separador')}
+  ${ib('bold', ICON.bold, 'Negrita (Ctrl+B)')}${ib('italic', ICON.italic, 'Cursiva (Ctrl+I)')}${ib('sep', ICON.sep, 'Insertar separador')}<span class="gd-sep"></span>
+  <button type="button" class="gd-tx" data-act="preview">Vista previa</button><button type="button" class="gd-tx" data-act="focus">Concentración</button>
  </div>
 </div>
 <div class="gd-canvas"><div class="gd-page">
@@ -314,6 +348,7 @@ function editorView(e) {
  <textarea id="ed-body" aria-label="Texto" placeholder="Escribe aquí. Deja una línea en blanco entre párrafos." spellcheck="true">${esc(e.text)}</textarea>
 </div></div>
 <div class="gd-foot"><span id="ed-words"></span><span>**negrita** · *cursiva* · * * * separador</span></div>
+<button type="button" class="gd-unfocus" data-act="focus">Salir de concentración</button>
 <div class="gd-dd" id="gd-dd" role="menu" hidden></div>
 </div>`;
 }
@@ -322,7 +357,7 @@ function status(k) {
   const S = {
     saving: [ICON.sync, 'Guardando…'],
     local: [ICON.device, 'Guardado en este dispositivo'],
-    pending: [ICON.device, 'Guardado en este dispositivo · se publicará al dejar de escribir'],
+    pending: [ICON.device, ED && ED.kind === 'post' ? 'Cambios sin publicar' : 'Guardando…'],
     sync: [ICON.sync, 'Publicando cambios…'],
     done: [ICON.cloud, ED && ED.kind === 'draft' ? 'Guardado en todos tus dispositivos' : 'Todos los cambios están publicados'],
     empty: [ICON.device, 'Guardado en este dispositivo · el texto está vacío, no se publica'],
@@ -347,7 +382,7 @@ function onEdit() {
   ED.title = $('#ed-title').value; ED.excerpt = $('#ed-excerpt').value; ED.text = $('#ed-body').value;
   ED.cat = $('#ed-cat').value; ED.date = $('#ed-date').value || today();
   status('saving'); clearTimeout(localT); localT = setTimeout(saveLocal, 600);
-  if (ED.kind !== 'draft') { ED.remoteDirty = true; clearTimeout(syncT); syncT = setTimeout(() => flush(ED), SYNC_MS); }
+  if (ED.kind !== 'draft') { ED.remoteDirty = !sameDraft(ED.orig, ED); clearTimeout(syncT); syncT = setTimeout(() => flush(ED), SYNC_MS); }
   autosize(); counts();
   document.title = (ED.title || 'Documento sin título') + ' · Escritorio';
 }
@@ -356,14 +391,15 @@ function saveLocal() {
   const draft = ED.kind === 'draft', k = (draft ? 'n:' : 'p:') + ED.key, old = getDrafts()[k];
   const now = { title: ED.title, cat: ED.cat, date: ED.date, excerpt: ED.excerpt, text: ED.text };
   if (draft && (!old || old.deleted || sameDraft(old, now))) return;
-  if (!draft && !ED.remoteDirty) return;
+  if (!draft && sameDraft(old && !old.deleted ? old : ED.orig, now)) return;
+  if (!draft && sameDraft(ED.orig, now)) { ED.remoteDirty = false; if (old) delDraft(k); status('done'); return; }
   putDraft(k, Object.assign(now, { updated: Date.now(), base: old && old.base }));
-  if (draft) queueDrafts();
+  queueDrafts();
   status(draft ? 'local' : syncing ? 'sync' : ED.remoteDirty ? 'pending' : 'done');
 }
 /* Sube los cambios de un texto ya publicado */
-async function flush(e) {
-  if (!e || e.moving || e.kind === 'draft' || !e.remoteDirty || !isAdmin()) return;
+async function flush(e, manual) {
+  if (!e || e.moving || e.kind === 'draft' || (e.kind === 'post' && !manual) || !e.remoteDirty || !isAdmin()) return;
   if (syncing) { clearTimeout(syncT); syncT = setTimeout(() => flush(e), 1500); return; }
   clearTimeout(syncT);
   const snap = { title: e.title, cat: e.cat, date: e.date, excerpt: e.excerpt, text: e.text };
@@ -375,6 +411,7 @@ async function flush(e) {
     if (e.kind === 'hidden') await hidSave(l => { const p = l.find(x => x.id === e.key); if (!p) throw new Error('Este texto ya no está en ocultos'); apply(p); }, msg);
     else await save(() => { const p = DB.posts.find(x => x.id === e.key); if (!p) throw new Error('Este texto ya no está publicado (se ocultó o se borró)'); apply(p); }, msg);
     const same = ['title', 'cat', 'date', 'excerpt', 'text'].every(f => e[f] === snap[f]);
+    e.orig = snap;
     if (same) { e.remoteDirty = false; delDraft('p:' + e.key); }
     e.fails = 0;
     if (ED === e) status(same ? 'done' : 'pending');
@@ -391,7 +428,7 @@ async function publish() {
   const e = ED; if (!e) return;
   if (e.kind === 'hidden') return toggleVis(e.key);
   clearTimeout(localT); saveLocal();
-  if (e.kind === 'post') { e.remoteDirty = true; await flush(e); return; }
+  if (e.kind === 'post') { e.remoteDirty = true; await flush(e, true); if (!e.remoteDirty) toast('Publicado. Se verá en la web en 1 o 2 minutos.'); return; }
   if (!e.title.trim()) { toast('Ponle un título antes de publicar'); $('#ed-title').focus(); return; }
   if (!paras(e.text).length) { toast('Escribe algo antes de publicar'); $('#ed-body').focus(); return; }
   const btn = $('.gd-share'); btn.disabled = true; status('sync');
@@ -438,7 +475,7 @@ async function toggleVis(id) {
   moving = true;
   const e = ED && ED.key === id && ED.kind !== 'draft' ? ED : null;
   try {
-    if (e && e.remoteDirty) { await flush(e); if (e.remoteDirty) throw new Error('Espera a que se guarden los cambios y vuelve a pulsar'); }
+    if (e && e.kind === 'hidden' && e.remoteDirty) { await flush(e); if (e.remoteDirty) throw new Error('Espera a que se guarden los cambios y vuelve a pulsar'); }
     HID = (await hidGet()).list;
     await fresh();
     const hidden = HID.find(x => x.id === id), pub = DB.posts.find(x => x.id === id), p = pub || hidden;
@@ -446,7 +483,7 @@ async function toggleVis(id) {
     const copy = JSON.parse(JSON.stringify(p));
     /* Cambios escritos en este dispositivo que aún no se habían subido */
     const loc = getDrafts()['p:' + id];
-    if (loc) Object.assign(copy, { title: loc.title.trim() || 'Sin título', cat: loc.cat, date: loc.date, excerpt: loc.excerpt.trim() }, paras(loc.text).length ? { body: paras(loc.text) } : {});
+    if (loc && !loc.deleted) Object.assign(copy, { title: loc.title.trim() || 'Sin título', cat: loc.cat, date: loc.date, excerpt: loc.excerpt.trim() }, paras(loc.text).length ? { body: paras(loc.text) } : {});
     if (pub && !confirm('¿Ocultar «' + copy.title + '» del blog? Dejará de verse en la web y solo lo verás tú.')) return;
     if (e) { clearTimeout(syncT); clearTimeout(localT); e.moving = true; }
     const quitar = () => hidSave(l => { const i = l.findIndex(y => y.id === id); if (i >= 0) l.splice(i, 1); }, 'Actualizar datos');
@@ -506,7 +543,14 @@ function act(a) {
     case 'publish': publish(); break;
     case 'hide': toggleVis(ED.key); break;
     case 'unhide': toggleVis(ED.key); break;
-    case 'save': clearTimeout(localT); saveLocal(); if (ED.kind !== 'draft') { ED.remoteDirty = true; flush(ED); } break;
+    case 'save': clearTimeout(localT); saveLocal(); if (ED.kind === 'hidden') flush(ED); syncDrafts(); break;
+    case 'preview': preview(); break;
+    case 'closepv': closePreview(); break;
+    case 'focus': document.body.classList.toggle('focus'); autosize(); t.focus({ preventScroll: true }); break;
+    case 'discard':
+      if (!confirm('¿Descartar los cambios sin publicar? El texto volverá a como lo ven los lectores.')) return;
+      clearTimeout(localT); delDraft('p:' + ED.key); ED = null; render(); break;
+    case 'backup': backup(); break;
     case 'delete': remove(); break;
   }
 }
@@ -515,7 +559,7 @@ function openMenu(btn) {
   if (menuBtn === btn) { closeMenu(); return; }
   closeMenu(); menuBtn = btn; btn.setAttribute('aria-expanded', 'true');
   const kind = ED ? ED.kind : '';
-  const aplica = ([, a]) => !(a === 'publish' && kind === 'hidden') && !(a === 'hide' && kind !== 'post') && !(a === 'unhide' && kind !== 'hidden');
+  const aplica = ([, a]) => !(a === 'publish' && kind === 'hidden') && !(a === 'hide' && kind !== 'post') && !(a === 'unhide' && kind !== 'hidden') && !(a === 'discard' && kind !== 'post');
   dd.innerHTML = MENUS[btn.dataset.menu].items.filter(i => i[0] === '—' || aplica(i)).map(([l, a, k]) => l === '—' ? '<hr>' :
     `<button type="button" role="menuitem" data-act="${a}"${a === 'delete' ? ' class="danger"' : ''}><span>${esc(a === 'delete' && kind === 'draft' ? 'Descartar borrador' : a === 'publish' && kind === 'post' ? 'Publicar cambios ahora' : l)}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('');
   const r = btn.getBoundingClientRect();
@@ -552,6 +596,7 @@ function render() {
   if (ED) { sky = 'off'; title = (ED.title || 'Documento sin título') + ' · Escritorio'; }
   view.innerHTML = v; applyBrand();
   document.body.classList.toggle('docs', !!ED);
+  if (!ED) document.body.classList.remove('focus');
   root.dataset.sky = sky;
   if (sky === 'full') { root.dataset.home = ''; root.dataset.theme = 'dark'; }
   else if ('home' in root.dataset) {
@@ -566,15 +611,16 @@ function render() {
   bar.style.transform = 'scaleX(0)';
   if (ED) bindEditor();
 }
+const resume = () => { if (window.Reader && Reader.init()) toast('Sigues donde lo dejaste'); };
 function go() {
   if (ED) { clearTimeout(localT); saveLocal(); if (ED.remoteDirty) flush(ED); }
   if (location.hash === ADMIN) syncDrafts();
   if (busy) return;
   const h = location.hash || '#/';
-  if (reduce || ED || /^#\/(borrador|editar|oculto|nuevo)/.test(h)) { render(); scrollTo(0, 0); return; }
+  if (reduce || ED || /^#\/(borrador|editar|oculto|nuevo)/.test(h)) { render(); scrollTo(0, 0); resume(); return; }
   busy = true; curtain.className = 'curtain cover';
   setTimeout(() => {
-    render(); scrollTo(0, 0); curtain.className = 'curtain leave';
+    render(); scrollTo(0, 0); resume(); curtain.className = 'curtain leave';
     setTimeout(() => { curtain.className = 'curtain'; busy = false; if ((location.hash || '#/') !== shown) go(); }, 760);
   }, 700);
 }
@@ -624,7 +670,7 @@ view.addEventListener('click', e => {
   }
 });
 view.addEventListener('mouseover', e => { const m = e.target.closest('[data-menu]'); if (m && menuBtn && m !== menuBtn) openMenu(m); });
-view.addEventListener('input', e => { if (ED && e.target.closest('#gd') && e.target.id !== 'ed-zoom') onEdit(); });
+view.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#list').innerHTML = listHTML(); return; } if (ED && e.target.closest('#gd') && e.target.id !== 'ed-zoom') onEdit(); });
 view.addEventListener('change', e => {
   if (e.target.id === 'ed-zoom') { setZoom(+e.target.value); return; }
   if (ED && (e.target.id === 'ed-cat' || e.target.id === 'ed-date')) onEdit();
@@ -632,10 +678,12 @@ view.addEventListener('change', e => {
 document.addEventListener('click', e => { if (menuBtn && !e.target.closest('#gd-dd') && !e.target.closest('[data-menu]')) closeMenu(); });
 document.addEventListener('keydown', e => {
   if (!ED) return;
+  if (e.key === 'Escape' && $('#pv')) { closePreview(); return; }
+  if (e.key === 'Escape' && document.body.classList.contains('focus') && !menuBtn) { act('focus'); return; }
   if (e.key === 'Escape' && menuBtn) { closeMenu(); menuBtn = null; return; }
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const k = e.key.toLowerCase(), inBody = e.target.id === 'ed-body';
-  if (k === 's') { e.preventDefault(); act('save'); toast(ED.kind === 'draft' ? 'Guardado en este dispositivo' : 'Publicando cambios…'); }
+  if (k === 's') { e.preventDefault(); act('save'); toast(ED.kind === 'hidden' ? 'Guardando…' : 'Guardado. Los lectores no ven nada hasta que publiques.'); }
   else if (inBody && (k === 'b' || k === 'i')) { e.preventDefault(); act(k === 'b' ? 'bold' : 'italic'); }
 });
 addEventListener('resize', () => { if (ED) autosize(); });
@@ -685,5 +733,5 @@ addEventListener('scroll', () => {
   bar.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`;
 }, { passive: true });
 
-Promise.race([load(), new Promise(r => setTimeout(r, 1500))]).then(render);
+Promise.race([load(), new Promise(r => setTimeout(r, 1500))]).then(() => { render(); resume(); });
 })();

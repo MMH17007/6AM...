@@ -45,12 +45,12 @@ const home = index.replace('<main id="view" class="wrap"></main>', `<main id="vi
 if (home === index) throw new Error('No encuentro <main id="view" class="wrap"></main> en index.html');
 writeFileSync(`${OUT}/index.html`, home);
 
-for (const f of ['posts.json', 'app.js', 'sky.js', 'theme.js', 'favicon.svg', 'apple-touch-icon.png', 'og.png',...readdirSync('.').filter(f => /^google[\w]+\.html$/.test(f))])
+for (const f of ['posts.json', 'app.js', 'reader.js', 'static.js', 'sky.js', 'theme.js', 'favicon.svg', 'apple-touch-icon.png', 'og.png',...readdirSync('.').filter(f => /^google[\w]+\.html$/.test(f))])
   if (existsSync(f)) copyFileSync(f, `${OUT}/${f}`);
 
 // 2) Una página por texto, legible sin JavaScript y con vista previa al compartir.
 posts.forEach((p, i) => {
-  const n = posts[(i + 1) % posts.length];
+  const link = (x, l) => x ? `<div><small>${l}</small><a href="../${x.id}/">${esc(x.title)}</a></div>` : '';
   const url = `${SITE}p/${p.id}/`;
   const d = desc(p);
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, datePublished: p.date, inLanguage: 'es', url, image: SITE + 'og.png', description: d, isPartOf: { '@type': 'Blog', name: brand, url: SITE } }).replace(/</g, '\\u003c');
@@ -98,16 +98,18 @@ ${fonts}
   </div>
 </header>
 <main class="wrap">
-<article class="post">
+<article class="post" data-id="${esc(p.id)}">
 <a class="back" href="../../">Volver a todos los textos</a>
 <div class="meta"><b>${esc(p.cat)}</b><span>${fmt(p.date)}</span><span>${mins(p)}</span></div>
 <h1>${esc(p.title)}</h1>
 <div class="body">${p.body.map(rich).join('')}</div>
-${posts.length > 1 ? `<div class="next"><small>Siguiente texto</small><a href="../${n.id}/">${esc(n.title)}</a></div>` : ''}
+${posts.length > 1 ? `<div class="next">${link(posts[i - 1], 'Texto anterior')}${link(posts[i + 1], 'Siguiente texto')}</div>` : ''}
 </article>
 </main>
 <footer><div class="wrap"><span>© ${new Date().getFullYear()} ${esc(brand)}. Todos los textos son propios.</span><span><a class="lnk" href="../../">Inicio</a> &nbsp; <a class="lnk" href="../../feed.xml">RSS</a></span></div></footer>
 <script src="../../sky.js"></script>
+<script src="../../reader.js"></script>
+<script src="../../static.js"></script>
 </body>
 </html>
 `;

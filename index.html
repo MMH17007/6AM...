@@ -99,9 +99,22 @@ nav{display:flex;align-items:center;gap:1.6rem;font-size:.95rem;font-weight:500}
 .post .meta b{color:var(--brass);font-weight:600}
 .post h1{font-family:var(--serif);font-weight:300;font-size:clamp(2.4rem,7vw,5rem);line-height:1.03;letter-spacing:-.022em;margin:1rem 0 2.5rem;max-width:16em}
 .body{max-width:36rem;font-family:var(--serif);font-size:clamp(1.18rem,2.2vw,1.35rem);line-height:1.75;font-variation-settings:'opsz' 14}
+.body{font-size:calc(var(--fs,1)*clamp(1.18rem,2.2vw,1.35rem))}
 .body p{margin:0 0 1.5rem}
+.fs{display:flex;justify-content:flex-end;gap:.5rem;max-width:36rem;margin:-1.5rem 0 1rem}
+.fs button{min-width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:2rem;color:var(--muted);font-weight:600}
+.search{display:block;width:100%;max-width:24rem;margin:1rem 0 .5rem;padding:.65rem 1rem;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:2rem}
+.gd-tx{flex:none;white-space:nowrap;font-size:.85rem;font-weight:500;padding:.3rem .6rem;border-radius:4px;color:var(--gd-muted)}
+.gd-tx:hover{background:var(--gd-hover)}
+.pv{position:fixed;inset:0;z-index:80;overflow-y:auto;background:var(--bg);color:var(--ink);line-height:1.6}
+.pv .post{padding-top:calc(1.5rem + env(safe-area-inset-top,0px))}
+.pv-x{display:block;margin-bottom:2rem;cursor:pointer}
+.gd-unfocus{display:none;position:fixed;right:.8rem;top:calc(.6rem + env(safe-area-inset-top,0px));z-index:6;font-size:.8rem;padding:.35rem .8rem;border-radius:2rem;background:var(--gd-bar);color:var(--gd-muted)}
+body.focus .gd-chrome,body.focus .gd-foot,body.focus .gd-excerpt{display:none}
+body.focus .gd-unfocus{display:block}
+body.focus .gd-canvas{border-top:0;padding-top:3.5rem}
 .body p:first-child{font-size:1.15em;line-height:1.6}
-.next{margin-top:4rem;padding-top:2rem;border-top:1px solid var(--line);max-width:36rem}
+.next{display:grid;gap:2rem;margin-top:4rem;padding-top:2rem;border-top:1px solid var(--line);max-width:36rem}
 .next small{color:var(--muted);display:block;margin-bottom:.4rem}
 .next a{font-family:var(--serif);font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.15;display:inline-block;transition:color .4s,transform .7s var(--soft)}
 .next a:hover{color:var(--accent);transform:translateX(.5rem)}
@@ -265,6 +278,7 @@ body.docs #view{width:100%;max-width:none;margin:0}
 <main id="view" class="wrap"></main>
 <footer><div class="wrap"><span>© <span id="yr"></span> <span id="bn">6AM…</span>. Todos los textos son propios.</span><span><a class="lnk" href="#/">Inicio</a> &nbsp; <a class="lnk" href="feed.xml">RSS</a></span></div></footer>
 
+<script src="reader.js"></script>
 <script src="app.js"></script>
 <script src="sky.js"></script>
 </body>
